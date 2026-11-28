@@ -12,5 +12,6 @@
    <modules>
      <module>web</module>
      <module>hibernate</module>
+     <module>jooq</module>
    </modules>
  </project>
