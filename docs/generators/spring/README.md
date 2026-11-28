@@ -16,7 +16,7 @@ This generator targets modern Spring Boot applications with:
 
 ## Running the generated application
 
-The generated application uses the in-memory H2 database by default. Use the PostgreSQL profile when running against PostgreSQL:
+With `database=HIBERNATE` (the default), the generated application uses the in-memory H2 database by default. Use the PostgreSQL profile when running against PostgreSQL:
 
 ```bash
 mvn spring-boot:run
@@ -25,6 +25,12 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
 
 The `postgres` profile expects PostgreSQL at `localhost:5432`. The generated `docker-compose.yml` starts the application and PostgreSQL together.
+
+## Database-free generation
+
+Set `--set database=NO` to generate controllers, DTOs, mappers, service stubs, and OpenAPI without a persistence stack. Run the generated project with `mvn spring-boot:run`; no database profile or service is required. `use_auditing` has no effect in this mode.
+
+When switching an existing project to `NO`, generate into a clean directory and merge the output deliberately. QSDL does not delete obsolete files. For SQL without a Spring persistence stack, run `qsdl generate postgres -i schema.qsdl -o sql` separately.
 
 ## Configuration
 
@@ -36,8 +42,8 @@ Configuration is optional: pass JSON config files with `-c/--config` (later file
 | `group_id`                     | string                     | `"app"`                         | Maven group ID (reverse domain notation).                                           | No       |
 | `artifact_id`                  | string                     | `"app"`                         | Maven artifact ID.                                                                  | No       |
 | `base_package`                 | string                     | `"app"`                         | Root Java package; all paths are relative to this.                                  | No       |
-| `database`                     | enum (`HIBERNATE` \| `NO`) | `HIBERNATE`                     | Enable Hibernate JPA annotations and persistence layer.                             | No       |
-| `use_auditing`                 | boolean                    | `false`                         | Enable automatic audit fields (createdBy, createdAt, modifiedBy, modifiedAt).       | No       |
+| `database`                     | enum (`HIBERNATE` \| `NO`) | `HIBERNATE`                     | Select Hibernate persistence or a database-free web scaffold (`NO`).                             | No       |
+| `use_auditing`                 | boolean                    | `false`                         | Enable Hibernate Envers revision history. Creation and modification timestamps are independent. Ignored with `NO`.       | No       |
 | `table_prefix`                 | string                     | `"t_"`                          | Prefix for database table names.                                                    | No       |
 | `id_type`                      | enum (`LONG` \| `STRING`)  | `LONG`                          | ID type for domain objects (affects OpenAPI generation too).                        | No       |
 | `api_path`                     | string                     | `"api.{package}.web"`           | Domain API interface package.                                                       | No       |

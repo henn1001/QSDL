@@ -1,0 +1,43 @@
+{% macro entity_mapping() %}
+    {% if id_type == "String" %}
+    @Mapping(target = "id", source = "uid")
+    {% endif %}
+    {# Explicitly ignore transient fields on the DTO when mapping from the Entity -> DTO
+       model.fields contains transient fields (these are API-visible but not persisted)
+    #}
+    {% for field in model.fields if field.source.directive.is_transient %}
+    @Mapping(target = "{{field.name}}", ignore = true)
+    {% endfor %}
+    {% for field in model.entity_fields %}
+        {% if field.dto_nested_path  %}
+    @Mapping(target = "{{field.dto_nested_path}}", source = "{{field.name}}")
+        {% endif %}
+    {% endfor %}
+    {{model.name}} toResponse({{model.name}}Entity entity);
+
+    @Mapping(target = "uid", ignore = true)
+    {% for field in model.entity_fields %}
+        {% if field.source.directive.is_read_only or field.is_relation or field.source.directive.is_hidden %}
+    @Mapping(target = "{{field.name}}", ignore = true)
+        {% elif field.dto_nested_path %}
+    @Mapping(target = "{{field.name}}", source = "{{field.dto_nested_path}}")
+        {% endif %}
+    {% endfor %}
+    {{model.name}}Entity toEntity({{model.name}}Request dto);
+
+    @InheritConfiguration(name = "toEntity")
+    void update({{model.name}}Request source, @MappingTarget {{model.name}}Entity target);
+{% endmacro %}
+
+{% macro configuration_annotations() %}
+@EnableJpaRepositories(
+        basePackages = "{{base_package}}",
+        repositoryBaseClass = BaseRepositoryImpl.class)
+{% endmacro %}
+
+{% macro filter_interface() %}
+ implements QueryFilter{% endmacro %}
+
+{% macro filter_method_annotation() %}
+    @Override
+{% endmacro %}

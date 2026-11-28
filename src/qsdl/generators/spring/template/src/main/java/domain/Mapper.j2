@@ -1,3 +1,4 @@
+{% import backend_templates ~ "/java.j2" as persistence with context %}
 {% import '_macro/Util.j2' as util with context %}
 {%- set object_mappers = model.mappers|selectattr("_tx_fqn", 'equalto', "entity.Object")|list -%}
 /**
@@ -18,36 +19,7 @@ public interface {{model.name}}Mapper {
     {% endfor %}
     {{model.name}}Request toRequest({{model.name}} dto);
 
-{% if database == "HIBERNATE" %}
-    {% if id_type == "String" %}
-    @Mapping(target = "id", source = "uid")
-    {% endif %}
-    {# Explicitly ignore transient fields on the DTO when mapping from the Entity -> DTO
-       model.fields contains transient fields (these are API-visible but not persisted)
-    #}
-    {% for field in model.fields if field.source.directive.is_transient %}
-    @Mapping(target = "{{field.name}}", ignore = true)
-    {% endfor %}
-    {% for field in model.entity_fields %}
-        {% if field.dto_nested_path  %}
-    @Mapping(target = "{{field.dto_nested_path}}", source = "{{field.name}}")
-        {% endif %}
-    {% endfor %}
-    {{model.name}} toResponse({{model.name}}Entity entity);
-
-    @Mapping(target = "uid", ignore = true)
-    {% for field in model.entity_fields %}
-        {% if field.source.directive.is_read_only or field.is_relation or field.source.directive.is_hidden %}
-    @Mapping(target = "{{field.name}}", ignore = true)
-        {% elif field.dto_nested_path %}
-    @Mapping(target = "{{field.name}}", source = "{{field.dto_nested_path}}")
-        {% endif %}
-    {% endfor %}
-    {{model.name}}Entity toEntity({{model.name}}Request dto);
-
-    @InheritConfiguration(name = "toEntity")
-    void update({{model.name}}Request source, @MappingTarget {{model.name}}Entity target);
-{% endif %}
+{% print persistence.entity_mapping() %}
 {% for mapper in model.mappers if mapper._tx_fqn == "entity.Base" %}
     {% for field in mapper.fields if field.directive.is_read_only %}
     @Mapping(target = "{{field.name|camel}}", ignore = true)

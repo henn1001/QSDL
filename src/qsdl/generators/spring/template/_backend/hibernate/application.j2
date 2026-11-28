@@ -1,0 +1,46 @@
+{% macro jpa() %}
+spring.jpa.open-in-view: false
+{% endmacro %}
+
+{% macro auditing() %}
+{% if use_auditing %}
+### Audits
+spring.jpa.properties.org.hibernate.envers.audit_strategy: ValidityAuditStrategy
+{% endif %}
+{% endmacro %}
+
+{% macro profiles() %}
+# Profile
+spring.profiles.default: h2
+
+---
+################################################################################
+spring.config.activate.on-profile: h2
+
+### Datasource
+spring.jpa.hibernate.ddl-auto: update
+
+spring.datasource.url: jdbc:h2:mem:testdb;MODE=PostgreSQL
+spring.datasource.username: h2
+spring.datasource.password: h2
+
+### Flyway
+spring.flyway.enabled: false
+
+---
+################################################################################
+spring.config.activate.on-profile: postgres
+
+### Datasource
+spring.jpa.hibernate.ddl-auto: validate
+
+spring.datasource.url: jdbc:postgresql://localhost:5432/postgres?currentSchema=spring
+spring.datasource.username: postgres
+spring.datasource.password: postgres
+
+### Flyway
+spring.flyway.enabled: true
+spring.flyway.schemas: spring
+spring.flyway.locations: classpath:db/migration
+spring.flyway.out-of-order: true
+spring.flyway.ignoreMigrationPatterns: "*:missing"{% endmacro %}

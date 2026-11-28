@@ -25,7 +25,6 @@ from qsdl.dsl.directives import AGGREGATION, COMPOSITION
 
 from .. import models as spring
 from .. import util
-from ..config import IDTYPE, Database
 
 
 @dataclass
@@ -157,8 +156,6 @@ class ModelClass:
         self.entity_fields = util.extract_embedded_columns(fields)
 
         if isinstance(source, dsl.Object):
-            if util.Store.config.database == Database.HIBERNATE:
-                self.hibernate = spring.HibernateModelInfo(source, util.Store.config.id_type == IDTYPE.LONG)
             self._add_relations()
             self._add_foreign_keys(parent_fields)
 

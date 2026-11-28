@@ -1,3 +1,4 @@
+{% import backend_templates ~ "/compose.j2" as backend with context %}
 name: {{artifact_id}}
 
 services:
@@ -6,22 +7,13 @@ services:
     command:
       - mvn
       - spring-boot:run
-      - -Dspring-boot.run.profiles=postgres
+{% print backend.profile() %}
     network_mode: host
     volumes:
       - ./:/usr/src/mymaven:rw
       - m2data:/root/.m2/repository
     working_dir: /usr/src/mymaven
-    depends_on:
-      - db
-  db:
-    image: postgres:19
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
-    ports:
-      - 5432:5432
+{% print backend.database_service() %}
 
 volumes:
   m2data:

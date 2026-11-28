@@ -1,3 +1,5 @@
+import pytest
+
 from .spring_test_utils import SpringTestUtils
 
 
@@ -50,8 +52,27 @@ class TestSpringSpecifics:
             service_content, "ProjectEntity fetchProjectFromDb(String id)", "projectRepository.findByUid(id)"
         )
 
-    def test_no_database_omits_persistence_artifacts(self) -> None:
-        files = SpringTestUtils.generate(self.PROJECT_SCHEMA, config={"database": "NO"})
+    @pytest.mark.parametrize("auditing", [False, True])
+    def test_no_database_omits_persistence_artifacts(self, auditing: bool) -> None:
+        files = SpringTestUtils.generate(self.PROJECT_SCHEMA, config={"database": "NO", "use_auditing": auditing})
+        for path in (
+            "src/main/java/app/api/general/web/ProjectApi.java",
+            "src/main/java/app/api/general/web/ProjectController.java",
+            "src/main/java/app/api/general/contract/Project.java",
+            "src/main/resources/openapi.yaml",
+        ):
+            assert files.exists(path)
+        mapper = files.text("src/main/java/app/api/general/mapping/ProjectMapper.java")
+        service = files.text("src/main/java/app/api/general/ProjectService.java")
+        assert "ProjectEntity" not in mapper
+        assert "return null;" in service and "Transactional" not in service
+        assert not any("/db/migration/" in str(path) or "/persistence/" in str(path) for path in files.paths())
+        for path, forbidden in {
+            "pom.xml": ("jpa", "querydsl", "flyway", "postgresql", "h2database", "hibernate", "testcontainers"),
+            "src/main/resources/application.yaml": ("datasource", "profiles", "envers", "flyway"),
+            "docker-compose.yml": ("postgres", "depends_on", "  db:"),
+        }.items():
+            SpringTestUtils.assert_not_contains(files.text(path), *forbidden)
         configuration_content = SpringTestUtils.read_file(
             files, "src/main/java/app/shared/config/AppConfiguration.java"
         )

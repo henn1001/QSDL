@@ -1,3 +1,4 @@
+{% import backend_templates ~ "/java.j2" as persistence with context %}
 {% import '_macro/Util.j2' as util with context %}
 {% set request_fields = model.request_fields %}
 /**
@@ -58,7 +59,7 @@ public record {{model.name}}{{ "" if model.is_query_filter else "Request" }}(
 {# Compact constructor for default value initialization if needed #}
 {% set fields_with_defaults = request_fields|selectattr('default')|list %}
 {% if model.is_query_filter %}
-) implements QueryFilter {
+){{ persistence.filter_interface() }} {
 {% if fields_with_defaults %}
     public {{model.name}} {
         {% for field in fields_with_defaults %}
@@ -68,7 +69,7 @@ public record {{model.name}}{{ "" if model.is_query_filter else "Request" }}(
         {% endfor %}
     }
 {% endif %}
-    @Override
+{% print persistence.filter_method_annotation() %}
     public Map<String, List<String>> toQueryParameters() {
         var queryParameters = new LinkedHashMap<String, List<String>>();
         {% for field in request_fields %}

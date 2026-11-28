@@ -1,31 +1,22 @@
 {
   "version": "0.2.0",
   "configurations": [
+{% for name, profile in launch_configurations %}
     {
       "type": "java",
-      "name": "Run H2",
+      "name": "{{name}}",
       "request": "launch",
       "mainClass": "{{base_package}}.SpringBootApp",
       "projectName": "{{artifact_id}}",
       "env": {
         "SPRING_CONFIG_ADDITIONAL_LOCATION": "optional:file:${workspaceFolder}/.env.yaml"
-      },
+      }{{ "," if profile else "" }}
+{% if profile %}
       "args": [
-        "--spring.profiles.active=h2"
+        "--spring.profiles.active={{profile}}"
       ]
-    },
-    {
-      "type": "java",
-      "name": "Run PostgreSQL",
-      "request": "launch",
-      "mainClass": "{{base_package}}.SpringBootApp",
-      "projectName": "{{artifact_id}}",
-      "env": {
-        "SPRING_CONFIG_ADDITIONAL_LOCATION": "optional:file:${workspaceFolder}/.env.yaml"
-      },
-      "args": [
-        "--spring.profiles.active=postgres"
-      ]
-    }
+{% endif %}
+    }{{ "," if not loop.last else "" }}
+{% endfor %}
   ]
 }

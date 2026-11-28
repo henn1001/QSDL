@@ -12,6 +12,7 @@ from qsdl.dsl import Schema
 from qsdl.exceptions import QsdlException
 from qsdl.generators import Generator, GeneratorDefinition, create_config
 from qsdl.generators.base_config import BaseConfig
+from qsdl.generators.postgres import generator as postgres_generator
 
 
 @dataclass
@@ -150,7 +151,7 @@ class TestCore:
             return files
 
         monkeypatch.setattr(spring_module.openapi_generator, "generate", child)
-        monkeypatch.setattr(spring_module.postgres_generator, "generate", child)
+        monkeypatch.setattr(postgres_generator, "generate", child)
 
         files = build(generator_name="spring", raw_schema="type User { name: String }")
 

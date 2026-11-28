@@ -1,14 +1,12 @@
+{% import backend_templates ~ "/application.j2" as backend with context %}
 # Optional local overrides:
 spring.config.import: optional:file:./application-properties.yaml
 
 ### Core
 server.port: 8080
-spring.jpa.open-in-view: false
+{% print backend.jpa() %}
 spring.threads.virtual.enabled: true
-{% if use_auditing %}
-### Audits
-spring.jpa.properties.org.hibernate.envers.audit_strategy: ValidityAuditStrategy
-{% endif %}
+{% print backend.auditing() %}
 
 ### Monitoring service
 management.server.port: 8081
@@ -35,37 +33,4 @@ springdoc.swagger-ui.path: /api/swagger-ui
 springdoc.swagger-ui.url: /api/docs/openapi.json
 springdoc.swagger-ui.disable-swagger-default-url: true
 
-# Profile
-spring.profiles.default: h2
-
----
-################################################################################
-spring.config.activate.on-profile: h2
-
-### Datasource
-spring.jpa.hibernate.ddl-auto: update
-
-spring.datasource.url: jdbc:h2:mem:testdb;MODE=PostgreSQL
-spring.datasource.username: h2
-spring.datasource.password: h2
-
-### Flyway
-spring.flyway.enabled: false
-
----
-################################################################################
-spring.config.activate.on-profile: postgres
-
-### Datasource
-spring.jpa.hibernate.ddl-auto: validate
-
-spring.datasource.url: jdbc:postgresql://localhost:5432/postgres?currentSchema=spring
-spring.datasource.username: postgres
-spring.datasource.password: postgres
-
-### Flyway
-spring.flyway.enabled: true
-spring.flyway.schemas: spring
-spring.flyway.locations: classpath:db/migration
-spring.flyway.out-of-order: true
-spring.flyway.ignoreMigrationPatterns: "*:missing"
+{% print backend.profiles() %}

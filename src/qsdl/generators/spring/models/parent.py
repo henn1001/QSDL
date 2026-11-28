@@ -20,7 +20,6 @@ from dataclasses import InitVar, dataclass, field
 
 from .. import models as spring
 from .. import util
-from ..config import IDTYPE, Database
 
 
 @dataclass
@@ -36,8 +35,6 @@ class Parent:
     def __post_init__(self, child: spring.ModelClass) -> None:
         self.field = util.get_field_for(self.model, child)
         self.child_field = util.get_field_for(child, self.model)
-        if util.Store.config.database == Database.HIBERNATE:
-            self.hibernate = spring.HibernateParentInfo(self.child_field, util.Store.config.id_type == IDTYPE.LONG)
 
     @property
     def predicate(self) -> str:

@@ -12,28 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Spring Generator Java import resolver"""
+"""Import rules for shared Spring Java templates."""
 
 from qsdl import dsl
-from qsdl.generators.spring.config import Database
 
-from . import models as spring
-from . import util
-
-
-def resolve_dynamic_imports() -> None:
-    """resolve all model related dynamic imports"""
-
-    namespaced_packages = {}
-
-    for model in util.Store.models:
-        if model.package.namespace not in namespaced_packages:
-            namespaced_packages[model.package.namespace] = model.package
-
-    util.Store.packages = list(namespaced_packages.values())
+from .. import models as spring
+from .. import util
 
 
-def _get_enum_package(enum_name: str) -> str:
+def get_enum_package(enum_name: str) -> str:
     """Return the generated package for an enum referenced by a model."""
     enum = next((enum for enum in util.Store.enums if enum.source.name == enum_name), None)
     return enum.package.enum if enum else util.Store.package.enum
@@ -94,55 +81,6 @@ def _get_request_dto_imports(api_class: spring.ApiClass | None) -> list[str]:
     return list(imports)
 
 
-def _get_service_imports(api_class: spring.ApiClass | None, is_db: bool) -> list[str]:
-    """Collect explicit imports for Service layer (replaces wildcards)."""
-    if not api_class or not is_db:
-        return []
-
-    imports = set()
-
-    if api_class.model:
-        model_package = api_class.model.package
-        imports.add(f"import {model_package.domain}.{api_class.model.name};")
-        imports.add(f"import {model_package.domain}.{api_class.model.name}Request;")
-        imports.add(f"import {model_package.entity}.{api_class.model.name}Entity;")
-        imports.add(f"import {model_package.entity}.Q{api_class.model.name}Entity;")
-        imports.add(f"import {model_package.mapper}.{api_class.model.name}Mapper;")
-        imports.add(f"import {model_package.repository}.{api_class.model.name}Repository;")
-
-        for parent in api_class.model.parents:
-            imports.add(f"import {parent.model.package.domain}.{parent.model.name};")
-            imports.add(f"import {parent.model.package.entity}.{parent.model.name}Entity;")
-            imports.add(f"import {parent.model.package.mapper}.{parent.model.name}Mapper;")
-            imports.add(f"import {parent.model.package.repository}.{parent.model.name}Repository;")
-
-    return list(imports)
-
-
-def _get_entity_imports(model_class: spring.ModelClass | None) -> list[str]:
-    if not model_class:
-        return []
-
-    imports = set()
-
-    for field in model_class.entity_fields:
-        if field.type == "ObjectNode":
-            converter = "ObjectNodeListConverter" if field.source.is_array else "ObjectNodeConverter"
-            imports.add(f"import {util.Store.package.util}.{converter};")
-        if field.is_enum:
-            imports.add(f"import {_get_enum_package(field.type)}.{field.type};")
-        elif field.is_object:
-            nested = util.get_model_for(field.type)
-            if nested and nested.package.entity != model_class.package.entity:
-                imports.add(f"import {nested.package.entity}.{nested.name}Entity;")
-        elif field.is_base:
-            nested = util.get_model_for(field.type)
-            if nested and nested.package.domain != model_class.package.entity:
-                imports.add(f"import {nested.package.domain}.{field.type};")
-
-    return list(imports)
-
-
 def _get_request_imports(model_class: spring.ModelClass | None) -> list[str]:
     if not model_class:
         return []
@@ -151,7 +89,7 @@ def _get_request_imports(model_class: spring.ModelClass | None) -> list[str]:
 
     for field in model_class.fields:
         if field.is_enum:
-            imports.add(f"import {_get_enum_package(field.type)}.{field.type};")
+            imports.add(f"import {get_enum_package(field.type)}.{field.type};")
         elif (field.is_object or field.is_base) and not field.is_relation and not field.source.directive.is_read_only:
             nested = util.get_model_for(field.type)
             if nested and nested.package.domain != model_class.package.domain:
@@ -169,38 +107,11 @@ def _get_response_imports(model_class: spring.ModelClass | None) -> list[str]:
 
     for field in model_class.fields:
         if field.is_enum:
-            imports.add(f"import {_get_enum_package(field.type)}.{field.type};")
+            imports.add(f"import {get_enum_package(field.type)}.{field.type};")
         elif (field.is_object or field.is_base) and not field.is_relation and not field.source.directive.is_write_only:
             nested = util.get_model_for(field.type)
             if nested and nested.package.domain != model_class.package.domain:
                 imports.add(f"import {nested.package.domain}.{nested.name};")
-
-    return list(imports)
-
-
-def _get_repo_test_imports(model_class: spring.ModelClass | None) -> list[str]:
-    """Collect explicit imports for repository tests (replaces wildcards)."""
-    if not model_class:
-        return []
-
-    imports: set[str] = set()
-
-    imports.add(f"import {model_class.package.entity}.{model_class.name}Entity;")
-    imports.add(f"import {model_class.package.repository}.{model_class.name}Repository;")
-    imports.add(f"import {util.Store.package.model}.CursorPage;")
-    imports.add(f"import {util.Store.package.model}.CursorPageable;")
-    imports.add(f"import {model_class.package.entity}.Q{model_class.name}Entity;")
-
-    for parent in model_class.parents:
-        imports.add(f"import {parent.model.package.entity}.{parent.model.name}Entity;")
-        imports.add(f"import {parent.model.package.repository}.{parent.model.name}Repository;")
-
-    for field in model_class.fields:
-        if not field.is_relation:
-            continue
-        rel_model = util.get_model_for(field.type)
-        if rel_model:
-            imports.add(f"import {rel_model.package.entity}.{rel_model.name}Entity;")
 
     return list(imports)
 
@@ -227,23 +138,9 @@ def _get_mapper_imports(model_class: spring.ModelClass | None) -> list[str]:
     return list(imports)
 
 
-def generate_imports_for_template(
-    template_name: str, api_or_model: spring.ApiClass | spring.ModelClass | None
-) -> list[str]:
-    api_class: spring.ApiClass | None = None
-    model_class: spring.ModelClass | None = None
-
-    if api_or_model and isinstance(api_or_model, spring.ApiClass):
-        api_class = api_or_model
-    if api_or_model and isinstance(api_or_model, spring.ModelClass):
-        model_class = api_or_model
-    elif api_class and api_class.model:
-        model_class = api_class.model
-
-    # helpers
-    is_db = util.Store.config.database == Database.HIBERNATE
-
-    # import definitions
+def imports_for_template(
+    template_name: str, api_class: spring.ApiClass | None, model_class: spring.ModelClass | None
+) -> list[str | None]:
     import_sets = {
         "Api.j2": [
             f"import {util.Store.package.model}.CursorPage;",
@@ -302,10 +199,10 @@ def generate_imports_for_template(
             "import lombok.AllArgsConstructor;",
         ],
         "Service.j2": [
-            *_get_service_imports(api_class, is_db),
+            f"import {model_class.package.domain}.{model_class.name};" if model_class else None,
+            f"import {model_class.package.domain}.{model_class.name}Request;" if model_class else None,
             *_get_filter_imports(api_class),
             *_get_request_dto_imports(api_class),
-            f"import {util.Store.package.util}.PredicateBuilder;" if api_class and is_db else None,
             f"import {util.Store.package.model}.CursorPage;",
             f"import {util.Store.package.model}.CursorPageable;",
             f"import {util.Store.package.exception}.AppException;",
@@ -313,48 +210,10 @@ def generate_imports_for_template(
             "import lombok.AllArgsConstructor;",
             "import lombok.extern.slf4j.Slf4j;",
             "import org.springframework.stereotype.Service;",
-            "import org.springframework.transaction.annotation.Transactional;",
             "import java.util.Arrays;",
-        ],
-        "Entity.j2": [
-            *_get_entity_imports(model_class),
-            f"import {util.Store.package.model}.AbstractEntity;",
-            "import com.fasterxml.jackson.annotation.JsonIgnore;",
-            "import tools.jackson.databind.node.ObjectNode;",
-            "import org.hibernate.annotations.JdbcTypeCode;",
-            "import org.hibernate.type.SqlTypes;",
-            "import org.hibernate.envers.Audited;" if util.Store.config.use_auditing else None,
-            "import lombok.Getter;",
-            "import lombok.Setter;",
-            "import jakarta.persistence.CollectionTable;",
-            "import jakarta.persistence.Column;",
-            "import jakarta.persistence.CascadeType;",
-            "import jakarta.persistence.Convert;",
-            "import jakarta.persistence.ElementCollection;",
-            "import jakarta.persistence.Entity;",
-            "import jakarta.persistence.EnumType;",
-            "import jakarta.persistence.Enumerated;",
-            "import jakarta.persistence.FetchType;",
-            "import jakarta.persistence.JoinColumn;",
-            "import jakarta.persistence.JoinTable;",
-            "import jakarta.persistence.OneToOne;",
-            "import jakarta.persistence.OneToMany;",
-            "import jakarta.persistence.ManyToMany;",
-            "import jakarta.persistence.ManyToOne;",
-            "import jakarta.persistence.PreRemove;",
-            "import jakarta.persistence.Table;",
-            "import jakarta.validation.constraints.NotNull;",
-            "import java.time.LocalDate;",
-            "import java.time.OffsetDateTime;",
-            "import java.util.LinkedHashSet;",
-            "import java.util.Set;",
-            "import java.util.List;",
         ],
         "Request.j2": [
             *_get_request_imports(model_class),
-            f"import {util.Store.package.util}.PredicateBuilder.QueryFilter;"
-            if model_class and model_class.is_query_filter
-            else None,
             "import com.fasterxml.jackson.annotation.JsonProperty;",
             "import io.soabase.recordbuilder.core.RecordBuilder;",
             "import jakarta.validation.constraints.Max;",
@@ -388,20 +247,12 @@ def generate_imports_for_template(
         "Mapper.j2": [
             f"import {model_class.package.domain}.{model_class.name}Request;" if model_class else None,
             f"import {model_class.package.domain}.{model_class.name};" if model_class else None,
-            f"import {model_class.package.entity}.{model_class.name}Entity;" if model_class and is_db else None,
             *_get_mapper_imports(model_class),
             "import org.mapstruct.InheritConfiguration;",
             "import org.mapstruct.Mapper;",
             "import org.mapstruct.Mapping;",
             "import org.mapstruct.MappingTarget;",
             "import org.mapstruct.ReportingPolicy;",
-        ],
-        "Repository.j2": [
-            f"import {model_class.package.entity}.{model_class.name}Entity;" if model_class else None,
-            f"import {util.Store.package.shared_repository}.AbstractRepository;" if model_class else None,
-            f"import {util.Store.package.shared_repository}.BaseRepository;" if model_class else None,
-            "import org.springframework.stereotype.Repository;",
-            "import java.util.Optional;",
         ],
         "DControllerTest.j2": [
             # Model-specific imports
@@ -436,73 +287,11 @@ def generate_imports_for_template(
             "import org.springframework.http.MediaType;",
             "import org.springframework.test.web.servlet.MockMvc;",
         ],
-        "RepositoryTest.j2": [
-            *_get_repo_test_imports(model_class),
-            f"import {util.Store.package.util}.JsonUtil;",
-            f"import {util.Store.config.base_package}.AbstractDataJpaTest;",
-            f"import {util.Store.config.base_package}.TestUtils;",
-            "import com.querydsl.core.BooleanBuilder;",
-            "import com.querydsl.core.types.dsl.BooleanExpression;",
-            "import java.util.List;",
-            "import org.json.JSONObject;",
-            "import org.junit.jupiter.api.Test;",
-            "import org.skyscreamer.jsonassert.JSONAssert;",
-            "import org.springframework.beans.factory.annotation.Autowired;",
-            "import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;",
-            "import static org.junit.jupiter.api.Assertions.assertEquals;",
-        ],
-        "ServiceTest.j2": [
-            # *(model_class.imports["service_tests"] if model_class else []),
-            f"import {util.Store.config.base_package}.TestUtils;",
-            f"import {util.Store.package.enum}.ErrorCode;",
-            f"import {util.Store.package.exception}.AppException;",
-            f"import {util.Store.package.model}.AppError;",
-            f"import {util.Store.package.model}.CursorPage;",
-            f"import {util.Store.package.model}.CursorPageable;",
-            f"import {util.Store.package.util}.JsonUtil;",
-            f"import {model_class.package.domain}.{model_class.name}Request;" if model_class else None,
-            f"import {model_class.package.domain}.{model_class.name};" if model_class else None,
-            f"import {model_class.package.entity}.{model_class.name}Entity;" if model_class else None,
-            f"import {model_class.package.mapper}.{model_class.name}Mapper;" if model_class else None,
-            f"import {model_class.package.repository}.{model_class.name}Repository;" if model_class else None,
-            *(
-                [
-                    *[
-                        f"import {parent.model.package.entity}.{parent.model.name}Entity;"
-                        for parent in model_class.parents
-                    ],
-                    *[
-                        f"import {parent.model.package.repository}.{parent.model.name}Repository;"
-                        for parent in model_class.parents
-                    ],
-                ]
-                if model_class
-                else []
-            ),
-            "import static org.junit.jupiter.api.Assertions.assertEquals;",
-            "import static org.junit.jupiter.api.Assertions.assertThrows;",
-            "import static org.mockito.ArgumentMatchers.any;",
-            "import static org.mockito.ArgumentMatchers.eq;",
-            "import static org.mockito.Mockito.when;",
-            "import com.querydsl.core.types.Predicate;",
-            "import java.util.List;",
-            "import java.util.Optional;",
-            "import org.json.JSONArray;",
-            "import org.json.JSONObject;",
-            "import org.junit.jupiter.api.BeforeEach;",
-            "import org.junit.jupiter.api.extension.ExtendWith;",
-            "import org.junit.jupiter.api.Test;",
-            "import org.mapstruct.factory.Mappers;",
-            "import org.mockito.Mock;",
-            "import org.mockito.junit.jupiter.MockitoExtension;",
-            "import org.skyscreamer.jsonassert.JSONAssert;",
-        ],
         "BaseController.j2": [
             "import jakarta.servlet.http.HttpServletRequest;",
             "import org.springframework.beans.factory.annotation.Autowired;",
         ],
         "AppConfiguration.j2": [
-            f"import {util.Store.package.shared_repository}.BaseRepositoryImpl;" if is_db else None,
             f"import {util.Store.package.util}.JsonMergePatchConverter;",
             f"import {util.Store.package.util}.JsonUtil;",
             "import com.fasterxml.jackson.annotation.JsonProperty;",
@@ -520,7 +309,6 @@ def generate_imports_for_template(
             "import org.springframework.context.annotation.Configuration;",
             "import org.springframework.core.MethodParameter;",
             "import org.springframework.core.io.Resource;",
-            "import org.springframework.data.jpa.repository.config.EnableJpaRepositories;",
             "import org.springframework.http.converter.HttpMessageConverter;",
             "import org.springframework.scheduling.annotation.EnableScheduling;",
             "import org.springframework.stereotype.Component;",
@@ -580,61 +368,12 @@ def generate_imports_for_template(
             "import java.util.ArrayList;",
             "import java.util.List;",
         ],
-        "AbstractEntity.j2": [
-            f"import {util.Store.package.util}.IdGenerator;",
-            f"import {util.Store.package.util}.TimeUtil;",
-            "import lombok.extern.slf4j.Slf4j;",
-            "import jakarta.persistence.Column;",
-            "import jakarta.persistence.GeneratedValue;",
-            "import jakarta.persistence.GenerationType;",
-            "import jakarta.persistence.Id;",
-            "import jakarta.persistence.MappedSuperclass;",
-            "import jakarta.persistence.PrePersist;",
-            "import jakarta.persistence.PreUpdate;",
-            "import jakarta.persistence.Version;",
-            "import java.time.OffsetDateTime;",
-        ],
         "AppError.j2": [
             f"import {util.Store.package.util}.TimeUtil;",
             "import com.fasterxml.jackson.annotation.JsonProperty;",
             "import io.soabase.recordbuilder.core.RecordBuilder;",
             "import java.time.OffsetDateTime;",
             "import java.util.ArrayList;",
-            "import java.util.List;",
-        ],
-        "AbstractRepository.j2": [
-            f"import {util.Store.package.model}.AbstractEntity;",
-            "import org.springframework.data.repository.NoRepositoryBean;",
-            "import java.io.Serializable;",
-            "import java.util.Optional;",
-        ],
-        "BaseRepository.j2": [
-            f"import {util.Store.package.model}.AbstractEntity;",
-            f"import {util.Store.package.model}.CursorPage;",
-            f"import {util.Store.package.model}.CursorPageable;",
-            "import com.querydsl.core.types.Predicate;",
-            "import com.querydsl.jpa.impl.JPAQuery;",
-            "import com.querydsl.jpa.impl.JPAQueryFactory;",
-            "import org.springframework.data.jpa.repository.JpaRepository;",
-            "import org.springframework.data.repository.NoRepositoryBean;",
-            "import jakarta.persistence.EntityManager;",
-            "import java.io.Serializable;",
-            "import java.util.List;",
-        ],
-        "BaseRepositoryImpl.j2": [
-            f"import {util.Store.package.model}.AbstractEntity;",
-            f"import {util.Store.package.model}.CursorPage;",
-            f"import {util.Store.package.model}.CursorPageable;",
-            "import com.querydsl.core.types.Predicate;",
-            "import com.querydsl.core.types.dsl.PathBuilder;",
-            "import com.querydsl.jpa.impl.JPAQuery;",
-            "import com.querydsl.jpa.impl.JPAQueryFactory;",
-            "import org.springframework.data.jpa.repository.support.JpaEntityInformation;",
-            "import org.springframework.data.jpa.repository.support.SimpleJpaRepository;",
-            "import org.springframework.data.querydsl.SimpleEntityPathResolver;",
-            "import jakarta.persistence.EntityManager;",
-            "import java.io.Serializable;",
-            "import java.util.Base64;",
             "import java.util.List;",
         ],
         "Validator.j2": [
@@ -649,26 +388,5 @@ def generate_imports_for_template(
             "import java.util.Set;",
             "import java.util.stream.Collectors;",
         ],
-        "AbstractDataJpaTest.j2": [
-            f"import {util.Store.package.shared_repository}.BaseRepositoryImpl;",
-            "import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;",
-            "import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;",
-            "import org.springframework.data.jpa.repository.config.EnableJpaRepositories;",
-            "import org.springframework.test.context.ActiveProfiles;",
-        ],
     }
-
-    imports = import_sets.get(template_name, [])
-
-    # Filter out None values and separate static imports from regular imports
-    all_imports = [imp for imp in imports if imp]
-    static_imports = sorted({imp for imp in all_imports if imp.startswith("import static ")})
-    regular_imports = sorted({imp for imp in all_imports if not imp.startswith("import static ")})
-
-    # Combine with blank line separator if both groups exist
-    if static_imports and regular_imports:
-        return static_imports + [""] + regular_imports
-    elif static_imports:
-        return static_imports
-    else:
-        return regular_imports
+    return import_sets.get(template_name, [])
