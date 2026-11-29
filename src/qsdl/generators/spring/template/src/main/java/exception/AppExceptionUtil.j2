@@ -6,34 +6,35 @@ package {{package.exception}};
 public class AppExceptionUtil {
 
     public static void request(ThrowingConsumer<Void> operation) throws AppException {
-        try {
-            operation.accept(null);
-        } catch (Exception e) {
-            throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR, e.getMessage());
-        }
+        request(operation, ErrorCode.INTERNAL_SERVER_ERROR);
     }
 
     public static void request(ThrowingConsumer<Void> operation, ErrorCode code) throws AppException {
-        try {
-            operation.accept(null);
-        } catch (Exception e) {
-            throw new AppException(code, e.getMessage());
-        }
+        request(operation, code, null);
+    }
+
+    public static void request(ThrowingConsumer<Void> operation, ErrorCode code, String detail) throws AppException {
+        request(() -> {
+            operation.acceptWithException(null);
+            return null;
+        }, code, detail);
     }
 
     public static <T> T request(ThrowingSupplier<T> operation) throws AppException {
-        try {
-            return operation.get();
-        } catch (Exception e) {
-            throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR, e.getMessage());
-        }
+        return request(operation, ErrorCode.INTERNAL_SERVER_ERROR);
     }
 
     public static <T> T request(ThrowingSupplier<T> operation, ErrorCode code) throws AppException {
+        return request(operation, code, null);
+    }
+
+    public static <T> T request(ThrowingSupplier<T> operation, ErrorCode code, String detail) throws AppException {
         try {
-            return operation.get();
+            return operation.getWithException();
+        } catch (AppException e) {
+            throw e;
         } catch (Exception e) {
-            throw new AppException(code, e.getMessage());
+            throw new AppException(code, detail, e);
         }
     }
 
@@ -55,6 +56,12 @@ public class AppExceptionUtil {
         }
     }
 
+    public static void isTrue(boolean expression, ErrorCode error, String detail) throws AppException {
+        if (!expression) {
+            throw new AppException(error, detail);
+        }
+    }
+
     public static AppException entityNotFound(Class<?> cls, {{id_type}} id) {
         String msg = "No %s entity with id %s exists!".formatted(cls.getSimpleName(), id);
         return new AppException(ErrorCode.ENTITY_NOT_FOUND, msg);
@@ -62,12 +69,12 @@ public class AppExceptionUtil {
 
     public static AppException entityAlreadyAdded(Class<?> cls, {{id_type}} id) {
         String msg = "Entity %s with id %s already added!".formatted(cls.getSimpleName(), id);
-        return new AppException(ErrorCode.BAD_REQUEST, msg);
+        return new AppException(ErrorCode.ENTITY_ALREADY_ADDED, msg);
     }
 
     public static AppException entityNotAttached(Class<?> cls, {{id_type}} id) {
         String msg = "Entity %s with id %s not attached!".formatted(cls.getSimpleName(), id);
-        return new AppException(ErrorCode.BAD_REQUEST, msg);
+        return new AppException(ErrorCode.ENTITY_NOT_ATTACHED, msg);
     }
 }
 {{""}}

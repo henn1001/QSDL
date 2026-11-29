@@ -16,6 +16,7 @@ import app.shared.model.CursorPageable;
 import app.shared.util.PredicateBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,9 +50,9 @@ public class PetMediaService {
             entity.setStorageKey(key);
             return toResponse(petmediaRepository.save(entity), pet);
         } catch (IllegalArgumentException exception) {
-            throw new AppException(ErrorCode.BAD_REQUEST, exception.getMessage());
+            throw new AppException(ErrorCode.BAD_REQUEST, "Invalid media input", exception);
         } catch (IOException exception) {
-            throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR, "Unable to store media: " + exception.getMessage());
+            throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR, exception);
         }
     }
 
@@ -79,9 +80,11 @@ public class PetMediaService {
         try {
             return Files.readAllBytes(storage.resolve(media.getStorageKey()));
         } catch (IllegalArgumentException exception) {
-            throw new AppException(ErrorCode.BAD_REQUEST, exception.getMessage());
+            throw new AppException(ErrorCode.BAD_REQUEST, "Invalid media input", exception);
+        } catch (NoSuchFileException exception) {
+            throw new AppException(ErrorCode.ENTITY_NOT_FOUND, "Stored media is missing", exception);
         } catch (IOException exception) {
-            throw new AppException(ErrorCode.ENTITY_NOT_FOUND, "Stored media is missing");
+            throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR, exception);
         }
     }
 

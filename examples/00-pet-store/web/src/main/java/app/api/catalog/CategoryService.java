@@ -6,7 +6,6 @@ package app.api.catalog;
 import app.api.catalog.contract.Category;
 import app.api.catalog.contract.CategoryRequest;
 import app.shared.exception.AppException;
-import app.shared.exception.AppExceptionUtil;
 import app.shared.model.CursorPage;
 import app.shared.model.CursorPageable;
 import java.util.Arrays;

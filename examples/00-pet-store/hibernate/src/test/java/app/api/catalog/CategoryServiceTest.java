@@ -17,7 +17,6 @@ import app.api.catalog.persistence.CategoryEntity;
 import app.api.catalog.persistence.CategoryRepository;
 import app.shared.constants.ErrorCode;
 import app.shared.exception.AppException;
-import app.shared.model.AppError;
 import app.shared.model.CursorPage;
 import app.shared.model.CursorPageable;
 import app.shared.util.JsonUtil;
@@ -130,10 +129,7 @@ class CategoryServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
 
     @Test
@@ -177,10 +173,7 @@ class CategoryServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
 
     @Test
@@ -212,9 +205,6 @@ class CategoryServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
 }

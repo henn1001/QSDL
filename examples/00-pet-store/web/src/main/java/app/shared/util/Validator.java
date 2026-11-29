@@ -66,8 +66,8 @@ public final class Validator {
         if (!isValid) {
             String validValues = Arrays.stream(enumConstants).map(Enum::name).collect(Collectors.joining(", "));
 
-            String error = String.format("Invalid value '%s' for '%s'. Valid values are: %s", value, key, validValues);
-            throw new AppException(ErrorCode.BAD_REQUEST, List.of(error));
+            String error = String.format("Invalid value for '%s'. Valid values are: %s", key, validValues);
+            throw new AppException(ErrorCode.BAD_REQUEST, error);
         }
     }
 }

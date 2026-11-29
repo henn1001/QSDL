@@ -69,6 +69,7 @@ def imports_for_template(template: str, model: spring.ModelClass | None) -> list
     if template != "Service.j2" or not model:
         return _artifact_imports(template, model)
     imports = [
+        f"import {util.Store.package.exception}.AppExceptionUtil;",
         f"import {util.Store.package.util}.PredicateBuilder;",
         "import org.springframework.transaction.annotation.Transactional;",
     ]
@@ -161,7 +162,6 @@ def _artifact_imports(template: str, model_class: spring.ModelClass | None) -> l
                 f"import {util.Store.config.base_package}.TestUtils;",
                 f"import {util.Store.package.enum}.ErrorCode;",
                 f"import {util.Store.package.exception}.AppException;",
-                f"import {util.Store.package.model}.AppError;",
                 f"import {util.Store.package.model}.CursorPage;",
                 f"import {util.Store.package.model}.CursorPageable;",
                 f"import {util.Store.package.util}.JsonUtil;",

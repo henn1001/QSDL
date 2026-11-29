@@ -1,6 +1,10 @@
 package app.api.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -21,7 +25,9 @@ import app.api.order.contract.UpdateOrderStatusRequest;
 import app.shared.constants.OrderStatus;
 import app.shared.constants.PetStatus;
 import app.shared.util.JsonUtil;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,6 +40,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -93,6 +100,20 @@ class PetMediaOverlayIntegrationTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_OCTET_STREAM))
                 .andExpect(content().bytes(payload));
 
+        Path file = storageDir.resolve(uploaded.storageKey());
+        Files.delete(file);
+        Files.createDirectory(file); // The storage entry exists but is not a regular file.
+        var download = get("/api/v1/pets/media/download")
+                .param("pet_id", String.valueOf(pet.id()))
+                .param("media_id", String.valueOf(uploaded.id()));
+        mockMvc.perform(download)
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.details").isEmpty());
+        Files.delete(file);
+        mockMvc.perform(download)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.details[0]").value("Stored media is missing"));
+
         petMediaRepository.deleteById(uploaded.id());
         petMediaRepository.flush();
         assertThat(petMediaRepository.existsById(uploaded.id())).isFalse();
@@ -119,6 +140,32 @@ class PetMediaOverlayIntegrationTest {
         assertThat(petMediaRepository.existsById(media.id())).isTrue();
         assertThat(file).exists();
         petMediaRepository.deleteById(media.id());
+    }
+
+    @MockitoSpyBean
+    PetMediaStorageService storage;
+
+    @Test
+    void storageFailuresDoNotExposeDiagnostics() throws Exception {
+        Pet pet = petService.createPet(new PetRequest("Buddy", PetStatus.AVAILABLE, null, null, null));
+        String petId = String.valueOf(pet.id());
+        String marker = "synthetic-storage-diagnostic";
+        doThrow(new IOException(marker)).when(storage).store(eq(petId), eq("failure.jpg"), any());
+        doThrow(new IllegalArgumentException(marker)).when(storage).store(eq(petId), eq("invalid.jpg"), any());
+
+        for (String filename : new String[]{"failure.jpg", "invalid.jpg"}) {
+            boolean serverError = filename.equals("failure.jpg");
+            mockMvc.perform(multipart("/api/v1/pets/media/upload")
+                            .file(new MockMultipartFile("file", filename, "image/jpeg", new byte[]{1}))
+                            .param("pet_id", petId)
+                            .param("media_type", "image/jpeg")
+                            .param("filename", filename))
+                    .andExpect(status().is(serverError ? 500 : 400))
+                    .andExpect(serverError ? jsonPath("$.details").isEmpty()
+                            : jsonPath("$.details[0]").value("Invalid media input"))
+                    .andExpect(result -> assertThat(result.getResponse().getContentAsString())
+                            .doesNotContain(marker, "IOException", "IllegalArgumentException"));
+        }
     }
 
     private PetMedia upload(Long petId, String filename, byte[] payload) throws Exception {

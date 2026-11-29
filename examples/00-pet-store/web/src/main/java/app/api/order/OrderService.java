@@ -6,7 +6,6 @@ package app.api.order;
 import app.api.order.contract.Order;
 import app.api.order.contract.OrderRequest;
 import app.shared.exception.AppException;
-import app.shared.exception.AppExceptionUtil;
 import app.shared.model.CursorPage;
 import app.shared.model.CursorPageable;
 import java.util.Arrays;

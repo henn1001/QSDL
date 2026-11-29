@@ -7,140 +7,235 @@ package {{package.exception}};
 @ControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private ResponseEntity<Object> buildResponseEntity(AppError appError, HttpServletRequest httpRequest) {
-
-        AppError enrichedError = AppErrorBuilder.builder(appError)
-                .path(httpRequest.getRequestURI())
-                .build();
-
-        log.warn(enrichedError.toString());
-
-        return ResponseEntity.status(HttpStatus.valueOf(enrichedError.status())).body(enrichedError);
-    }
+    private static final String BASE_PACKAGE_PREFIX = "{{base_package}}.";
+    private static final Set<String> SKIPPED_ORIGIN_CLASSES =
+            Set.of("{{package.exception}}.AppExceptionUtil", "{{package.util}}.Validator");
 
     /**
-     * Handle our Exceptions.
-     */
-    @ExceptionHandler({AppException.class})
-    protected ResponseEntity<Object> handleAppException(
-            AppException ex, WebRequest request, HttpServletRequest httpRequest) {
-
-        return buildResponseEntity(ex.getAppError(), httpRequest);
-    }
-
-    /**
-     * Fall-back handler.
+     * Handles application exceptions mapped to an {@link ErrorCode}.
      *
-     * <p>Catch-all other exceptions that don't have specific handlers.
+     * <p>5xx errors return a generic 500 body to the caller while logging full application context.
      */
-    @ExceptionHandler({Exception.class})
-    protected ResponseEntity<Object> handleAll(Exception ex, WebRequest request, HttpServletRequest httpRequest) {
+    @ExceptionHandler(AppException.class)
+    protected ResponseEntity<Object> handleAppException(
+            AppException ex, HttpServletRequest request, HttpServletResponse response) {
+        ErrorCode code = ex.code();
+        HttpStatusCode status = HttpStatusCode.valueOf(code.status());
+        Map<String, Object> diagnostics = diagnosticsWithOrigin(ex);
 
-        log.error("Caught unhandeled exception:", ex);
+        AppError body;
+        if (status.is5xxServerError()) {
+            // Keep internal application details in server logs only; never expose them to callers.
+            diagnostics.put(
+                    "application",
+                    Map.ofEntries(
+                            Map.entry("code", code.code()),
+                            Map.entry("message", code.message()),
+                            Map.entry("details", ex.details())));
+            body = internalServerError(request);
+        } else {
+            if (ex.getCause() != null) {
+                diagnostics.put("cause", ex.getCause().getClass().getName());
+            }
+            body = buildError(code.code(), code.message(), status, request, ex.details());
+        }
 
-        AppError appError = ErrorCode.INTERNAL_SERVER_ERROR.toAppError(ex.toString());
-
-        return buildResponseEntity(appError, httpRequest);
+        // Log using the actual response status (e.g. 500 for masked 5xx) and skip body if already committed.
+        HttpStatusCode responseStatus = HttpStatusCode.valueOf(body.status());
+        AppError loggedBody = response.isCommitted() ? null : body;
+        logException(responseStatus, request, loggedBody, ex, "Handled exception: " + code.message(), diagnostics);
+        return ResponseEntity.status(body.status()).body(body);
     }
 
-    /**
-     * Handles JSON deserialization errors from Jackson.
-     */
+    /** Fallback handler for unexpected exceptions; always returns a generic 500 response. */
+    @ExceptionHandler(Exception.class)
+    protected ResponseEntity<Object> handleAll(Exception ex, HttpServletRequest request, HttpServletResponse response) {
+        AppError body = internalServerError(request);
+        HttpStatusCode responseStatus = HttpStatusCode.valueOf(body.status());
+        AppError loggedBody = response.isCommitted() ? null : body;
+        Map<String, Object> diagnostics = diagnosticsWithOrigin(ex);
+
+        logException(
+                responseStatus,
+                request,
+                loggedBody,
+                ex,
+                "Unhandled exception: " + ex.getClass().getName(),
+                diagnostics);
+        return ResponseEntity.status(body.status()).body(body);
+    }
+
+    /** Handles malformed or deserialization-failing request bodies without echoing rejected input. */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-
-        HttpServletRequest httpRequest = ((ServletWebRequest) request).getRequest();
-
-        Throwable cause = ex.getCause();
-        List<String> errors = new ArrayList<>();
-
-        if (cause instanceof InvalidFormatException ife) {
-            String fieldName = extractFieldPath(ife);
-            String error = String.format("%s: Invalid format for value '%s'", fieldName, ife.getValue());
-            errors.add(error);
-        } else if (cause instanceof MismatchedInputException mie) {
-            String fieldName = extractFieldPath(mie);
-            String fieldType = mie.getTargetType() != null ? mie.getTargetType().getSimpleName() : "unknown";
-            String error = String.format("%s: Invalid type, expected %s", fieldName, fieldType);
-            errors.add(error);
-        } else if (cause instanceof JacksonException je) {
-            errors.add("Invalid JSON format: " + je.getOriginalMessage());
-        } else {
-            errors.add("Malformed JSON request: " + ex.getMessage());
-        }
-
-        AppError appError = ErrorCode.BAD_REQUEST.toAppError(errors);
-        return buildResponseEntity(appError, httpRequest);
+        return handleMvcError(ex, headers, status, request, List.of(unreadableBodyDetail(ex.getCause())));
     }
 
-    /**
-     * Extracts the field path from Jackson exceptions in Jakarta Validator format (dot-separated).
-     */
-    private String extractFieldPath(JacksonException ex) {
-        if (ex.getPath() == null || ex.getPath().isEmpty()) {
-            return "unknown";
-        }
-        return ex.getPath().stream()
-                .map(ref -> {
-                    String str = ref.toString();
-                    int idx = str.indexOf("[\"");
-                    if (idx >= 0) {
-                        int endIdx = str.indexOf("\"]", idx);
-                        if (endIdx > idx) {
-                            return str.substring(idx + 2, endIdx);
-                        }
-                    }
-                    return str;
-                })
-                .collect(java.util.stream.Collectors.joining("."));
-    }
-
-    @Override
-    protected ResponseEntity<Object> handleNoResourceFoundException(
-            NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return buildResponseEntity(
-                ErrorCode.NOT_FOUND.toAppError(ex.getMessage()), ((ServletWebRequest) request).getRequest());
-    }
-
-    /**
-     * Handles standard Spring MVC Exceptions.
-     */
-    @Override
-    protected ResponseEntity<Object> handleExceptionInternal(
-            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-
-        HttpServletRequest httpRequest = ((ServletWebRequest) request).getRequest();
-
-        AppError appError = ErrorCode.BAD_REQUEST.toAppError(ex.toString());
-
-        return buildResponseEntity(appError, httpRequest);
-    }
-
-    /**
-     * Handles bean validation related Exceptions.
-     *
-     * <p>Called when @Valid or @Validated is used on @RequestBody, @ModelAttribute, or @RequestPart
-     * method parameters and validation fails.
-     */
+    /** Handles bean validation failures triggered by {@code @Valid} or {@code @Validated} parameters. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-
-        HttpServletRequest httpRequest = ((ServletWebRequest) request).getRequest();
-
         List<String> errors = new ArrayList<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.add(error.getField() + ": " + error.getDefaultMessage());
+            // Avoid leaking raw rejected values on type-binding failures.
+            String message = error.isBindingFailure() ? "Invalid value." : error.getDefaultMessage();
+            errors.add(error.getField() + ": " + message);
         }
-
         for (ObjectError error : ex.getBindingResult().getGlobalErrors()) {
             errors.add(error.getObjectName() + ": " + error.getDefaultMessage());
         }
+        return handleMvcError(ex, headers, status, request, errors);
+    }
 
-        AppError appError = ErrorCode.BAD_REQUEST.toAppError(errors);
+    /** Normalizes standard Spring MVC errors into the shared {@link AppError} envelope. */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleMvcError(ex, headers, status, request, List.of());
+    }
 
-        return buildResponseEntity(appError, httpRequest);
+    private ResponseEntity<Object> handleMvcError(
+            Exception ex, HttpHeaders headers, HttpStatusCode status, WebRequest request, List<String> details) {
+        HttpServletRequest servletRequest = ((ServletWebRequest) request).getRequest();
+        String code = Integer.toString(status.value());
+        HttpStatus knownStatus = HttpStatus.resolve(status.value());
+        String message = knownStatus == null ? "HTTP Error" : knownStatus.getReasonPhrase();
+
+        AppError error = buildError(code, message, status, servletRequest, details);
+        ResponseEntity<Object> response = super.handleExceptionInternal(ex, error, headers, status, request);
+        AppError loggedBody = response == null ? null : error;
+        logException(status, servletRequest, loggedBody, ex, "Handled exception: " + message, Map.of());
+        return response;
+    }
+
+    private AppError internalServerError(HttpServletRequest request) {
+        ErrorCode code = ErrorCode.INTERNAL_SERVER_ERROR;
+        return buildError(code.code(), code.message(), HttpStatusCode.valueOf(code.status()), request, List.of());
+    }
+
+    private AppError buildError(
+            String code, String message, HttpStatusCode status, HttpServletRequest request, List<String> details) {
+        return AppErrorBuilder.builder()
+                .code(code)
+                .message(message)
+                .status(status.value())
+                .path(request.getRequestURI())
+                .timestamp(TimeUtil.now())
+                .details(details)
+                .build();
+    }
+
+    private void logException(
+            HttpStatusCode status,
+            HttpServletRequest request,
+            AppError body,
+            Throwable ex,
+            String message,
+            Map<String, Object> diagnostics) {
+        Map<String, Object> http = Map.ofEntries(
+                Map.entry("method", request.getMethod()),
+                Map.entry("path", request.getRequestURI()),
+                Map.entry("status", status.value()));
+
+        Map<String, Object> logDiagnostics = new LinkedHashMap<>(diagnostics);
+        if (body != null) {
+            logDiagnostics.put(
+                    "response",
+                    Map.ofEntries(
+                            Map.entry("code", body.code()),
+                            Map.entry("message", body.message()),
+                            Map.entry("status", body.status()),
+                            Map.entry("path", body.path()),
+                            Map.entry("timestamp", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(body.timestamp())),
+                            Map.entry("details", body.details())));
+        }
+
+        LoggingEventBuilder event = logFor(status)
+                .addKeyValue("http", http)
+                .addKeyValue("diagnostics", logDiagnostics);
+        if (status.is5xxServerError()) {
+            event.setCause(ex);
+        }
+        event.log(message);
+    }
+
+    private LoggingEventBuilder logFor(HttpStatusCode status) {
+        if (status.is5xxServerError()) {
+            return log.atError();
+        }
+        if (status.isSameCodeAs(HttpStatus.BAD_REQUEST) || status.isSameCodeAs(HttpStatus.NOT_FOUND)) {
+            return log.atDebug();
+        }
+        return log.atWarn();
+    }
+
+    private static Map<String, Object> diagnosticsWithOrigin(Throwable ex) {
+        Map<String, Object> diagnostics = new LinkedHashMap<>();
+        String origin = resolveOrigin(ex);
+        if (origin != null) {
+            diagnostics.put("origin", origin);
+        }
+        return diagnostics;
+    }
+
+    private static String resolveOrigin(Throwable ex) {
+        // Prefer the first application frame outside internal guard helpers; fall back to the top frame.
+        StackTraceElement fallback = null;
+        for (StackTraceElement frame : ex.getStackTrace()) {
+            String className = frame.getClassName();
+            if (SKIPPED_ORIGIN_CLASSES.contains(className)) {
+                continue;
+            }
+            if (fallback == null) {
+                fallback = frame;
+            }
+            if (className.startsWith(BASE_PACKAGE_PREFIX)) {
+                return frame.toString();
+            }
+        }
+        return fallback == null ? null : fallback.toString();
+    }
+
+    private static String unreadableBodyDetail(Throwable cause) {
+        if (!(cause instanceof MismatchedInputException mismatch)) {
+            return "Unreadable request body.";
+        }
+
+        String fieldName = jsonFieldPath(mismatch);
+        if (fieldName == null) {
+            return "Unreadable request body.";
+        }
+
+        if (!(mismatch instanceof InvalidFormatException invalidFormat)) {
+            return "%s: Invalid value.".formatted(fieldName);
+        }
+
+        Class<?> target = invalidFormat.getTargetType();
+        if (target != null && target.isEnum()) {
+            String validValues = Arrays.stream(target.getEnumConstants())
+                    .map(value -> ((Enum<?>) value).name())
+                    .collect(Collectors.joining(", "));
+            return "%s: Invalid value. Valid values are: %s".formatted(fieldName, validValues);
+        }
+
+        return "%s: Invalid format.".formatted(fieldName);
+    }
+
+    private static String jsonFieldPath(JacksonException ex) {
+        StringBuilder path = new StringBuilder();
+        for (JacksonException.Reference ref : ex.getPath()) {
+            String property = ref.getPropertyName();
+            if (property != null && !property.isEmpty()) {
+                if (!path.isEmpty()) {
+                    path.append('.');
+                }
+                path.append(property);
+            } else if (ref.getIndex() >= 0) {
+                path.append('[').append(ref.getIndex()).append(']');
+            }
+        }
+        return path.isEmpty() ? null : path.toString();
     }
 }
 {{""}}

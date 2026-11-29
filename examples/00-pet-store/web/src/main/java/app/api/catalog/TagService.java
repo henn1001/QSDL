@@ -6,7 +6,6 @@ package app.api.catalog;
 import app.api.catalog.contract.Tag;
 import app.api.catalog.contract.TagRequest;
 import app.shared.exception.AppException;
-import app.shared.exception.AppExceptionUtil;
 import app.shared.model.CursorPage;
 import app.shared.model.CursorPageable;
 import java.util.Arrays;

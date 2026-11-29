@@ -17,7 +17,6 @@ import app.api.order.persistence.OrderEntity;
 import app.api.order.persistence.OrderRepository;
 import app.shared.constants.ErrorCode;
 import app.shared.exception.AppException;
-import app.shared.model.AppError;
 import app.shared.model.CursorPage;
 import app.shared.model.CursorPageable;
 import app.shared.util.JsonUtil;
@@ -109,9 +108,6 @@ class OrderServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
 }

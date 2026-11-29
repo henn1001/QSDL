@@ -7,25 +7,42 @@ public class AppException extends RuntimeException {
 
     private static final long serialVersionUID = 348957328953479850L;
 
-    private final AppError appError;
+    private final ErrorCode code;
+    private final List<String> details;
 
-    public AppException(ErrorCode error) {
-        super(error.message());
-        this.appError = error.toAppError();
+    public AppException(ErrorCode code, List<String> details, Throwable cause) {
+        super(code.message(), cause);
+        this.code = code;
+        this.details = details == null ? List.of() : List.copyOf(details);
     }
 
-    public AppException(ErrorCode error, String detail) {
-        super(error.message());
-        this.appError = error.toAppError(detail);
+    public AppException(ErrorCode code) {
+        this(code, List.of(), null);
     }
 
-    public AppException(ErrorCode error, List<String> details) {
-        super(error.message());
-        this.appError = error.toAppError(details);
+    public AppException(ErrorCode code, String detail) {
+        this(code, detail == null ? List.of() : List.of(detail), null);
     }
 
-    public AppError getAppError() {
-        return appError;
+    public AppException(ErrorCode code, List<String> details) {
+        this(code, details, null);
+    }
+
+    public AppException(ErrorCode code, Throwable cause) {
+        this(code, List.of(), cause);
+    }
+
+    public AppException(ErrorCode code, String detail, Throwable cause) {
+        this(code, detail == null ? List.of() : List.of(detail), cause);
+    }
+
+    public ErrorCode code() {
+        return code;
+    }
+
+    /** Context safe to log and, for 4xx errors, safe to return to the caller. */
+    public List<String> details() {
+        return details;
     }
 }
 {{""}}

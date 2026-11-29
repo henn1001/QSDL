@@ -3,9 +3,6 @@
  */
 package app.shared.constants;
 
-import app.shared.model.AppError;
-import java.util.List;
-import java.util.Objects;
 import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
@@ -18,16 +15,18 @@ public enum ErrorCode {
     INTERNAL_SERVER_ERROR("500", "Internal Server Error", HttpStatus.INTERNAL_SERVER_ERROR),
     // specifics
     ENTITY_NOT_FOUND("1000", "Entity not found", HttpStatus.NOT_FOUND),
+    ENTITY_ALREADY_ADDED("1001", "Entity already added", HttpStatus.BAD_REQUEST),
+    ENTITY_NOT_ATTACHED("1002", "Entity not attached", HttpStatus.BAD_REQUEST),
     ;
 
     private final String code;
     private final String message;
     private final Integer status;
 
-    private ErrorCode(String code, String message, HttpStatus status) {
+    ErrorCode(String code, String message, HttpStatus status) {
         this.code = code;
         this.message = message;
-        this.status = Objects.nonNull(status) ? status.value() : null;
+        this.status = status.value();
     }
 
     public String code() {
@@ -40,17 +39,5 @@ public enum ErrorCode {
 
     public Integer status() {
         return status;
-    }
-
-    public AppError toAppError() {
-        return new AppError(this.code, this.message, this.status);
-    }
-
-    public AppError toAppError(String detail) {
-        return new AppError(this.code, this.message, this.status, detail);
-    }
-
-    public AppError toAppError(List<String> details) {
-        return new AppError(this.code, this.message, this.status, details);
     }
 }

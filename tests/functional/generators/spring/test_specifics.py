@@ -96,8 +96,31 @@ class TestSpringSpecifics:
         assert re.search(
             r"\bsubmit\([^\n]*\) \{\s*return ResponseEntity.status\(HttpStatus.NOT_IMPLEMENTED\).build\(\);", api
         )
-        handler = files.text("src/main/java/app/shared/exception/GlobalExceptionHandler.java")
-        assert "ResponseEntity.status(HttpStatus.valueOf(enrichedError.status())).body(enrichedError)" in handler
+
+    @pytest.mark.parametrize("database", ["HIBERNATE", "NO"])
+    def test_error_response_is_constructed_in_advice(self, database: str) -> None:
+        files = SpringTestUtils.generate(self.PROJECT_SCHEMA, config={"database": database})
+        root = "src/main/java/app/shared/exception"
+        assert SpringTestUtils.file_exists(files, f"{root}/AppExceptionUtil.java")
+        helper = files.text(f"{root}/AppExceptionUtil.java")
+        assert "e.getMessage()" not in helper
+        assert "request(ThrowingSupplier<T> operation, ErrorCode code, String detail)" in helper
+        assert "request(ThrowingConsumer<Void> operation, ErrorCode code, String detail)" in helper
+        assert "isTrue(boolean expression, ErrorCode error, String detail)" in helper
+        assert "AppError" not in files.text(f"{root}/AppException.java")
+        handler = files.text(f"{root}/GlobalExceptionHandler.java")
+        assert "AppErrorBuilder.builder()" in handler
+        assert "import org.slf4j.spi.LoggingEventBuilder;" in handler
+        assert '.addKeyValue("http", http)' in handler
+        assert '.addKeyValue("diagnostics", logDiagnostics)' in handler
+        assert 'logDiagnostics.put(\n                    "response",' in handler
+        assert 'diagnostics.put(\n                    "application",' in handler
+        assert "return frame.toString();" in handler
+        assert "log.atDebug()" in handler
+        assert "log.atWarn()" in handler
+        assert "log.atError()" in handler
+        assert "error.toString()" not in handler
+        assert "@RecordBuilder" in files.text("src/main/java/app/shared/model/AppError.java")
 
     def test_string_ids_use_external_uid_in_services(self) -> None:
         files = SpringTestUtils.generate(self.PROJECT_SCHEMA, config={"id_type": "STRING"})
