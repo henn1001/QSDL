@@ -87,7 +87,7 @@ class TestE2ENestedObjectRelationships(BaseE2ETest):
         assert company["post"]["requestBody"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Company"
         }
-        assert company["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        assert company["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Company"
         }
         assert "/companys/{company_id}/headquarters" not in openapi_schema["paths"]

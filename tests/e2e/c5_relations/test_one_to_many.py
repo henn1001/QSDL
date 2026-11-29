@@ -64,7 +64,7 @@ class TestE2EOneToMany(BaseE2ETest):
         assert users["post"]["requestBody"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/User"
         }
-        assert users["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        assert users["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/User"
         }
         assert "/users/{user_id}/primary_metric" not in openapi_schema["paths"]

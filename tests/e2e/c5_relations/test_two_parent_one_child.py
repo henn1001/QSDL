@@ -81,7 +81,7 @@ class TestE2ETwoParentOneChild(BaseE2ETest):
             assert collection["post"]["requestBody"]["content"]["application/json"]["schema"] == {
                 "$ref": "#/components/schemas/Fruit"
             }
-            assert collection["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+            assert collection["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
                 "$ref": "#/components/schemas/Fruit"
             }
             item = openapi_schema["paths"][f"/{parent}s/{{{parent}_id}}/fruits/{{id}}"]

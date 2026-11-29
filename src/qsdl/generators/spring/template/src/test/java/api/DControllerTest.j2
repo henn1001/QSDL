@@ -40,7 +40,7 @@ class {{model.name}}ControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "{{ operation.source.directive.path.value | regex_replace("\{[a-zA-Z0-9_-]+\}", "1") }}"))
-                .andExpect(status().isOk())
+                .andExpect(status().is({{operation.source.directive.status.value}}))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -62,7 +62,8 @@ class {{model.name}}ControllerTest {
 
         // When
         mockMvc.perform(post(basePath + "{{ operation.source.directive.path.value | regex_replace("\{[a-zA-Z0-9_-]+\}", "1") }}"))
-                .andExpect(status().isOk());
+                .andExpect(status().is({{operation.source.directive.status.value}}))
+                .andExpect(content().string(""));
 
         // Then
 
@@ -85,7 +86,7 @@ class {{model.name}}ControllerTest {
         String response = mockMvc.perform(post(basePath + "{{ operation.source.directive.path.value | regex_replace("\{[a-zA-Z0-9_-]+\}", "1") }}")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
+                .andExpect(status().is({{operation.source.directive.status.value}}))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -136,7 +137,7 @@ class {{model.name}}ControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "{{ operation.source.directive.path.value | regex_replace("\{[a-zA-Z0-9_-]+\}", "1") }}"))
-                .andExpect(status().isOk())
+                .andExpect(status().is({{operation.source.directive.status.value}}))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -168,7 +169,7 @@ class {{model.name}}ControllerTest {
         String response = mockMvc.perform(patch(basePath + "{{ operation.source.directive.path.value | regex_replace("\{[a-zA-Z0-9_-]+\}", "1") }}")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaTypeExtension.APPLICATION_MERGE_PATCH))
-                .andExpect(status().isOk())
+                .andExpect(status().is({{operation.source.directive.status.value}}))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -215,7 +216,8 @@ class {{model.name}}ControllerTest {
 
         // When
         mockMvc.perform(delete(basePath + "{{ operation.source.directive.path.value | regex_replace("\{[a-zA-Z0-9_-]+\}", "1") }}"))
-                .andExpect(status().isOk());
+                .andExpect(status().is({{operation.source.directive.status.value}}))
+                .andExpect(content().string(""));
 
         // Then
 

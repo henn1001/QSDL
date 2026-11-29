@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from .spring_test_utils import SpringTestUtils
@@ -44,6 +46,38 @@ class TestSpringSpecifics:
         SpringTestUtils.assert_contains(controller_content, "public class BuzzwordController", "submitQuery")
         api_content = SpringTestUtils.read_file(files, "src/main/java/app/api/incident/web/BuzzwordApi.java")
         SpringTestUtils.assert_contains(api_content, '@PatchMapping(value = "/query",', "submitQuery")
+
+    def test_controller_response_statuses(self) -> None:
+        files = SpringTestUtils.generate("""
+            type Project {
+                tasks: [Task]! @composition
+                tags: [Tag]! @aggregation
+                extend api @generate("CREATE", "GET_ALL", "GET", "UPDATE", "DELETE") {
+                    submit(): Project @path("projects/submit") @method(POST) @status(202)
+                }
+            }
+            type Task { title: String }
+            type Tag { label: String }
+        """)
+        controllers = "\n".join(
+            files.text(f"src/main/java/app/api/general/web/{name}Controller.java")
+            for name in ("Project", "Task", "Tag")
+        )
+        api = files.text("src/main/java/app/api/general/web/ProjectApi.java")
+        for method, response in {
+            "createProject": "ResponseEntity.status(201).body(response)",
+            "createTask": "ResponseEntity.status(201).body(response)",
+            "getProjects": "ResponseEntity.status(200).body(response)",
+            "getProject": "ResponseEntity.status(200).body(response)",
+            "updateProject": "ResponseEntity.status(200).body(response)",
+            "deleteProject": "ResponseEntity.status(204).build()",
+            "deleteTask": "ResponseEntity.status(204).build()",
+            "addTagToProject": "ResponseEntity.status(204).build()",
+            "removeTagFromProject": "ResponseEntity.status(204).build()",
+            "submit": "new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED)",
+        }.items():
+            assert re.search(rf"\b{method}\([^\n]*\) \{{[^}}]*return {re.escape(response)};", controllers), method
+        assert re.search(r"\bsubmit\([^\n]*\) \{\s*return new ResponseEntity<>\(HttpStatus.NOT_IMPLEMENTED\);", api)
 
     def test_string_ids_use_external_uid_in_services(self) -> None:
         files = SpringTestUtils.generate(self.PROJECT_SCHEMA, config={"id_type": "STRING"})

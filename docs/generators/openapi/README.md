@@ -67,9 +67,20 @@ Example: A `type Project` generates:
 - `PATCH /projects/{id}`
 - `DELETE /projects/{id}`
 
+Generated create operations document `201 Created` with the created resource.
+Delete and relationship add/remove document `204 No Content`; get, list, and
+update retain `200 OK`. These defaults apply to root and nested operations.
+
 ## Custom Operations
 
 Define custom operations using the `extend api { ... }` block within a type or at the global level. Operations are rendered as OpenAPI paths.
+
+Custom operations default to `200`. Set [`@status`](../../core/directives.md#operation-directives)
+to document another code. OpenAPI writes it as a quoted response key, keeps the
+declared body and headers under that key, and retains the separate `default`
+error response. A typed response keeps its schema even at `204` or `205`; use
+`Void` to declare no body. See the [custom operation matrix](../../../examples/04-apis/14-custom-operation-matrix/schema.qsdl)
+for a `202 Accepted` example.
 
 **Example schema:**
 
@@ -81,12 +92,12 @@ type Buzzword {
     getBuzzwords(name: String): [Buzzword] @path("/buzzwords") @pagination
     createBuzzword(body: Buzzword): Buzzword @path("/buzzwords") @method(POST)
     getBuzzword: Buzzword @path("/buzzwords/{id}")
-    deleteBuzzword: Void @path("/buzzwords/{id}") @method(DELETE)
+    deleteBuzzword: Void @path("/buzzwords/{id}") @method(DELETE) @status(204)
   }
 }
 ```
 
-**Generated OpenAPI paths:**
+**Generated OpenAPI paths (excerpt):**
 
 ```yaml
 paths:
@@ -139,8 +150,10 @@ paths:
     delete:
       operationId: deleteBuzzword
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        default:
+          $ref: "#/components/responses/DefaultError"
 ```
 
 ## Directives & Modifiers
@@ -157,6 +170,7 @@ QSDL directives influence OpenAPI output:
 | `@pagination`     | Operation | Operation response is wrapped in a list model with `items`, `next_cursor`, and `total_count`. |
 | `@method(...)`    | Operation | Accepts unquoted `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`. Defaults to `GET`.                 |
 | `@path(...)`      | Operation | Specifies the endpoint path. Can include path parameters like `{id}`.                         |
+| `@status(...)`    | Operation | Sets the documented response code without changing the response body or headers.              |
 
 ## Pagination
 

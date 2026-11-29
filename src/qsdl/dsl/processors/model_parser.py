@@ -35,6 +35,7 @@ from qsdl.dsl.directives import (
     PATH,
     PRODUCES,
     READ_ONLY,
+    STATUS,
 )
 from qsdl.exceptions import QsdlException
 
@@ -433,6 +434,13 @@ def operation_builder(
         operation.body_parameters = []
         operation.arguments = operation.path_parameters + operation.query_parameters + operation.body_parameters
 
+    status = {
+        CrudEnum.CREATE: 201,
+        CrudEnum.DELETE: 204,
+        CrudEnum.ADD: 204,
+        CrudEnum.REMOVE: 204,
+    }.get(method, 200)
+    operation.directives.attach_synthetic(STATUS, status)
     complete_media_defaults(operation)
 
     return operation
@@ -642,6 +650,8 @@ def complete_operations(schema: dsl.Schema) -> set[int]:
             # assign get if no other method is specified
             if operation.directive.method is None:
                 operation.directives.attach_synthetic(METHOD, "GET")
+            if operation.directive.status is None:
+                operation.directives.attach_synthetic(STATUS, 200)
 
             # remove void return values
             if operation.value.name == "Void":

@@ -245,7 +245,21 @@ public class UserService {
 
 ### Controllers
 
-Controllers expose REST endpoints:
+Generated controllers return these status codes when their service calls succeed:
+
+| Operation | Status | Body |
+| --- | --- | --- |
+| Create | `201 Created` | Created resource |
+| Delete, relationship add/remove | `204 No Content` | None |
+| Get, list, update | `200 OK` | Existing resource or collection representation |
+
+The same defaults apply at root and nested routes and appear in the bundled
+OpenAPI document. Custom API defaults and controller stubs still return
+`501 Not Implemented`, even when [`@status`](../../core/directives.md#operation-directives)
+declares another code in OpenAPI. Implement the custom handler to return the
+declared code and body.
+
+Example controller signatures:
 
 ```java
 @RestController

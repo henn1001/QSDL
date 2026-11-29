@@ -201,10 +201,13 @@ Operation directives specify how endpoints are exposed and behave.
 | Directive                   | Purpose                                                         |
 | --------------------------- | --------------------------------------------------------------- |
 | `@method(HTTP_METHOD)`      | Unquoted `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`; default `GET`. |
+| `@status(integer)`          | Declare a response code from `100` through `599`; custom operations default to `200`. |
 | `@pagination`               | Convert response into a pageable object.                        |
 | `@consumes(String)`         | Override the media type consumed (e.g., `multipart/form-data`). |
 | `@produces(String)`         | Override the media type produced.                               |
 | `@headers(name: Type, ...)` | Define additional response headers the operation returns.       |
+
+`@status` takes an unquoted integer. It does not change the response type; use `Void` to declare a bodyless response. See [operation rules](./rules.md#api--operation-rules) for generated defaults.
 
 **Example:**
 
@@ -219,7 +222,7 @@ extend api {
     getItem(): Item @path("items/{id}") @method(GET)
 
     "Create a new item."
-    createItem(body: Item): Item @path("items") @method(POST)
+    createItem(body: Item): Item @path("items") @method(POST) @status(201)
 
     "Search items by name with pagination."
     searchItems(name: String?): [Item] @path("items/search") @method(GET) @pagination

@@ -69,6 +69,35 @@ def _schema(tmp_path: Path) -> Path:
     return schema
 
 
+@pytest.mark.parametrize(
+    ("payload", "valid"),
+    [
+        ("(100)", True),
+        ("(499)", True),
+        ("(599)", True),
+        ("", False),
+        ("()", False),
+        ("(bogus)", False),
+        ('("202")', False),
+        ("(202.5)", False),
+        ("(99)", False),
+        ("(600)", False),
+    ],
+)
+def test_validate_operation_status(tmp_path: Path, payload: str, valid: bool) -> None:
+    schema = tmp_path / "status.qsdl"
+    declaration = f'extend api {{ run(): Void @path("run") @status{payload} }}'
+    schema.write_text(declaration, encoding="utf-8")
+    result = runner.invoke(app, ["validate", "-i", str(schema)])
+    assert result.exit_code == (0 if valid else 1), result.output
+    if not valid:
+        assert f"{schema}:1:{declaration.index('@status') + 1}:" in result.stderr
+        assert "Invalid @status" in result.stderr
+        generated = runner.invoke(app, ["generate", "openapi", "-i", str(schema), "-o", str(tmp_path / "out")])
+        assert generated.exit_code == 1, generated.output
+        assert generated.stderr == result.stderr
+
+
 class TestGenerate:
     def test_set_overrides_config_file(self, tmp_path: Path) -> None:
         schema = _schema(tmp_path)

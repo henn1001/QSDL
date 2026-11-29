@@ -28,7 +28,7 @@ from textx.exceptions import TextXSemanticError, TextXSyntaxError
 
 import qsdl.dsl.textx as xtx
 from qsdl import dsl
-from qsdl.dsl.directives import FORCE_GENERATE, HEADERS, NAMESPACE, READ_ONLY
+from qsdl.dsl.directives import FORCE_GENERATE, HEADERS, NAMESPACE, READ_ONLY, STATUS
 
 from .conftest import ParseExpectErrorFixture, ParseFixture
 
@@ -307,6 +307,16 @@ def test_malformed_core_payload_location(schema: str, name: str) -> None:
     assert (error.value.line, error.value.col) == (1, schema.index(f"@{name}") + 1)
 
 
+@pytest.mark.parametrize("code", [100, 499, 599])
+def test_status_is_a_typed_source_directive(code: int) -> None:
+    schema = xtx.parse_schema(raw_schema=f'extend api {{ run(): String @path("run") @status({code}) }}')
+    (operation,) = xtx.get_children_of_operation(schema)
+    status = operation.directive.status
+    assert status is operation.directives.get(STATUS) is operation.directives.by_name("status")
+    assert type(status.value) is int and status.value == code
+    assert status.origin == "source"
+
+
 def test_payloads_and_effective_defaults() -> None:
     schema = xtx.parse_schema(
         raw_schema=r"""
@@ -314,7 +324,7 @@ def test_payloads_and_effective_defaults() -> None:
             label: String @minSize(+0) @default("")
             quoted: String @default("one\"two")
             extend api @generate() {
-                run(): String @path('run(test\')')
+                run(): Void @path('run(test\')')
             }
         }
         extend api {
@@ -336,9 +346,10 @@ def test_payloads_and_effective_defaults() -> None:
     run = foo.api.operations[0]
     assert run.directive.path.value == "/run(test')"
     assert run.directive.method.value == "GET"
-    assert run.directive.produces.value == "application/json"
+    assert run.directive.produces is None
     assert run.directive.consumes is None
-    assert [node.name for node in run.directives] == ["path", "method", "produces"]
+    assert run.directive.status.value == 200 and run.directive.status.origin == "synthetic"
+    assert [node.name for node in run.directives] == ["path", "method", "status"]
     write = standalone.operations[0]
     assert write.directive.consumes.value == "application/json"
     assert write.directive.consumes.origin == "synthetic"
@@ -359,7 +370,7 @@ def test_headers_resolve_imported_type_in_canonical_node(tmp_path: Path) -> None
     root.write_text('import "model.qsdl"\n')
     schema = xtx.parse_schema(root)
     operation = xtx.get_children_of_operation(schema)[0]
-    path, headers, method, produces = operation.directives
+    path, headers, method, status, produces = operation.directives
     assert path is operation.directive.path
     assert path.value == "/run" and path.origin == "source"
     assert (
@@ -375,7 +386,7 @@ def test_headers_resolve_imported_type_in_canonical_node(tmp_path: Path) -> None
     assert header.name == "X-Token" and header.is_array
     assert method is operation.directive.method and method.value == "GET"
     assert produces is operation.directive.produces and produces.value == "application/json"
-    assert all(node.origin == "synthetic" and node.location is None for node in (method, produces))
+    assert all(node.origin == "synthetic" and node.location is None for node in (method, status, produces))
     assert operation.directive.consumes is None
 
 
@@ -493,6 +504,7 @@ def test_generated_crud_uses_owned_synthetic_nodes() -> None:
             view.consumes.value if view.consumes else None,
             view.produces.value if view.produces else None,
         ) == expected[operation.name]
+        assert view.status.value == {"createItem": 201, "deleteItem": 204}.get(operation.name, 200)
         for node in operation.directives:
             assert node.parent is operation
             assert node.origin == "synthetic" and node.location is None
@@ -508,6 +520,38 @@ def test_generated_crud_uses_owned_synthetic_nodes() -> None:
     )
     for owner, attributes in removed:
         assert not any(hasattr(owner, attribute) for attribute in attributes)
+
+
+def test_nested_operation_status_defaults() -> None:
+    schema = xtx.parse_schema(
+        raw_schema="""
+        type Project {
+            tasks: [Task]! @composition
+            tags: [Tag]! @aggregation
+        }
+        type Task { title: String }
+        type Tag { label: String }
+        """
+    )
+    operations = {
+        operation.name: operation
+        for operation in xtx.get_children_of_operation(schema)
+        if operation.directive.path.value.startswith("/projects/{project_id}/")
+    }
+    assert {name: op.directive.status.value for name, op in operations.items()} == {
+        "getTasks": 200,
+        "createTask": 201,
+        "getTask": 200,
+        "updateTask": 200,
+        "deleteTask": 204,
+        "getTagsForProject": 200,
+        "addTagToProject": 204,
+        "removeTagFromProject": 204,
+    }
+    for operation in operations.values():
+        status = operation.directive.status
+        assert status.origin == "synthetic" and status.location is None
+        assert status.parent is operation and status is operation.directives.get(STATUS)
 
 
 def test_empty_source_values_are_not_replaced_by_defaults() -> None:

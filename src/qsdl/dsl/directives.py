@@ -69,6 +69,12 @@ def _decode_int(raw: RawDirective) -> int:
     return int(value)
 
 
+def _validate_status(value: int) -> None:
+    _validate_int(value)
+    if not 100 <= value <= 599:
+        raise ValueError("expected a status code from 100 through 599")
+
+
 def _validate_flag(value: bool) -> None:
     if value is not True:
         raise ValueError("expected True for a present flag")
@@ -184,6 +190,7 @@ MAX_SIZE = DirectiveSpec("maxSize", (dsl.Field,), _decode_int, _validate_int)
 DEFAULT = DirectiveSpec("default", (dsl.Field,), decode_string, _validate_string)
 PATH = DirectiveSpec("path", (dsl.Operation,), decode_string, _validate_string)
 METHOD = DirectiveSpec("method", (dsl.Operation,), _decode_method, _validate_method)
+STATUS = DirectiveSpec("status", (dsl.Operation,), _decode_int, _validate_status)
 PAGINATION = _flag("pagination", dsl.Operation)
 CONSUMES = DirectiveSpec("consumes", (dsl.Operation,), decode_string, _validate_string)
 PRODUCES = DirectiveSpec("produces", (dsl.Operation,), decode_string, _validate_string)
@@ -243,6 +250,7 @@ CORE_SPECS: dict[str, DirectiveSpec[Any]] = {
         DEFAULT,
         PATH,
         METHOD,
+        STATUS,
         PAGINATION,
         CONSUMES,
         PRODUCES,
@@ -341,6 +349,7 @@ class OperationDirectiveView(_DirectiveView):
 
     path = _DirectiveAccessor(PATH)
     method = _DirectiveAccessor(METHOD)
+    status = _DirectiveAccessor(STATUS)
     is_pageable = _FlagAccessor(PAGINATION)
     consumes = _DirectiveAccessor(CONSUMES)
     produces = _DirectiveAccessor(PRODUCES)

@@ -274,6 +274,7 @@ def imports_for_template(
             "import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;",
             "import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;",
             "import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;",
+            "import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;",
             "import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;",
             "import java.util.Arrays;",
             "import org.json.JSONObject;",

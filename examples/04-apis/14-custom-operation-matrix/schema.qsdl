@@ -24,7 +24,7 @@ extend api @spring-package("catalogapi") {
         @path("catalogs/search") @method(GET) @pagination
 
     postCatalog(name: String!, labels: [String], dryRun: Boolean?): Catalog
-        @path("catalogs/import") @method(POST)
+        @path("catalogs/import") @method(POST) @status(202)
 
     patchCatalog(body: Catalog): Catalog
         @path("catalogs/{id}/patch") @method(PATCH)

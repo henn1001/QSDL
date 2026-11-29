@@ -99,7 +99,7 @@ class TestE2EOneToOne(BaseE2ETest):
         assert users["post"]["requestBody"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/User"
         }
-        assert users["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        assert users["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/User"
         }
         assert openapi_schema["paths"]["/users/{id}"]["get"]["responses"]["200"]["content"]["application/json"][

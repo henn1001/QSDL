@@ -59,8 +59,8 @@ paths: {%+ if not operations %}{}{% endif %}{{ ' ' }}
         {{ macro.get_requestBody(operation) | indent(6) | trim }}
   {% endif %}
       responses:
-        '200':
-          description: OK
+        '{{ operation.response_status }}':
+          description: {{ operation.response_description }}
       {% if operation.response %}
           {{ macro.get_response(operation) | indent(8) | trim }}
       {% endif %}

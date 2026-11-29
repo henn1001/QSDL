@@ -5,7 +5,7 @@ type Report @namespace("Reports") {
     title: String!
     published: Boolean
 
-    extend api @generate("CREATE") {
+    extend api @generate("CREATE", "DELETE") {
         publish(): Report
             @path("reports/{id}/publish") @method(PATCH)
     }

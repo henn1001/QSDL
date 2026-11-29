@@ -82,7 +82,7 @@ class TestE2EMixedRelation(BaseE2ETest):
         assert tag_collection["post"]["requestBody"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Tag"
         }
-        assert tag_collection["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        assert tag_collection["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Tag"
         }
 

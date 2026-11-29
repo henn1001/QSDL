@@ -92,7 +92,7 @@ class TestE2EDeepCompositionChain(BaseE2ETest):
         assert departments["post"]["requestBody"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Department"
         }
-        assert departments["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        assert departments["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Department"
         }
         assert "/organizations/{organization_id}/departments/{id}" in openapi_schema["paths"]
@@ -107,7 +107,7 @@ class TestE2EDeepCompositionChain(BaseE2ETest):
         assert employees["post"]["requestBody"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Employee"
         }
-        assert employees["post"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        assert employees["post"]["responses"]["201"]["content"]["application/json"]["schema"] == {
             "$ref": "#/components/schemas/Employee"
         }
         assert "/teams/{team_id}/employees/{id}" in openapi_schema["paths"]

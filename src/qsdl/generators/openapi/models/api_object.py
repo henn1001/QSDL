@@ -15,6 +15,7 @@
 """OpenAPI operation and parameter projections."""
 
 from dataclasses import dataclass, field
+from http import HTTPStatus
 
 import qsdl.casing as qfilter
 import qsdl.dsl.util as qutil
@@ -60,6 +61,8 @@ class Operation:
     path_parameters: list[Parameter] = field(init=False)
     query_parameters: list[Parameter] = field(init=False)
     body_parameters: list[Parameter] = field(init=False)
+    response_status: int = field(init=False)
+    response_description: str = field(init=False)
     response: Parameter | None = field(init=False)
     response_headers: list[Parameter] = field(init=False)
     consumes: str | None = field(init=False)
@@ -87,5 +90,10 @@ class Operation:
             for arg in source.arguments
             if arg.is_body and not (arg.is_path or arg.is_query or arg.is_header) and directive.method.value != "DELETE"
         ]
+        self.response_status = directive.status.value
+        try:
+            self.response_description = HTTPStatus(self.response_status).phrase
+        except ValueError:
+            self.response_description = f"HTTP {self.response_status} response"
         self.response = Parameter(source) if source.value else None
         self.response_headers = [Parameter(header) for header in directive.headers.value] if directive.headers else []

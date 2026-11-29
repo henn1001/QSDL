@@ -117,6 +117,9 @@ Rules are organized by category and may be referenced by their rule identifier (
 | SEM-808 | An Api can be used **once inside an Object** via `extend api { ... }`         | Customizes or suppresses auto-generated CRUD operations                                 |
 | SEM-809 | Api endpoints must specify **unique routes** across all operations            | A route is `(HTTP method, normalized URI template)`; different methods may share a path |
 | SEM-810 | APIs may have an optional namespace via `@namespace(...)`                     | The value must follow SYN-010                                                           |
+| SEM-811 | A custom Operation may declare one response code with `@status(integer)` | An unquoted integer from 100 through 599 inclusive; no registry, method, or response type restriction |
+
+Custom operations default to `200` when `@status` is absent. Generated operations use the same defaults at root and nested routes: create uses `201`; delete and relationship add/remove use `204`; get, list, and update use `200`. The response code does not change the declared body or headers.
 
 ### Argument Rules
 

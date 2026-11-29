@@ -29,10 +29,10 @@ public class {{api.name}}Controller extends BaseController implements {{api.name
         Validator.validate(request);
         {% endif %}
         {{operation.response_type}} response = {{api.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status({{operation.source.directive.status.value}}).body(response);
     {% elif operation.source.is_generated %}
         {{api.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status({{operation.source.directive.status.value}}).build();
     {% else %}
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
     {% endif %}
