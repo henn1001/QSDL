@@ -29,9 +29,15 @@ test-smoke() {
 }
 
 generate-spring() {
-  uv run qsdl generate spring \
-    -i examples/00-pet-store/domain/pet-store.qsdl \
-    -o examples/00-pet-store
+ qsdl generate spring \
+   -i examples/00-pet-store/domain/pet-store.qsdl \
+   -o examples/00-pet-store/web \
+   -S artifact_id=pet-store-web -S database=NO
+
+ qsdl generate spring \
+   -i examples/00-pet-store/domain/pet-store.qsdl \
+   -o examples/00-pet-store/hibernate \
+   -S artifact_id=pet-store-hibernate -S database=HIBERNATE
 }
 
 build() {

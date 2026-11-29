@@ -4,7 +4,7 @@ QSDL examples are split into one generated gold project and source-only Spring s
 
 ## Canonical project
 
-[`00-pet-store/`](00-pet-store/) is a multifile Pet Store schema and generated Spring Boot project. It demonstrates namespaces, CRUD and custom operations, enums, audit fields, value bases, opaque values, relations, OpenAPI, and Flyway output. Generated output is checked in. See the Pet Store README for [regeneration instructions](00-pet-store/README.md#regenerate-in-place) and [which files are hand-maintained](00-pet-store/README.md#generated-versus-hand-maintained-files).
+[`00-pet-store/`](00-pet-store/) contains a multifile Pet Store schema and two generated Spring Boot projects: Hibernate-backed and database-free. It demonstrates namespaces, CRUD and custom operations, enums, audit fields, value bases, opaque values, relations, OpenAPI, and Flyway output. Generated output is checked in. See the Pet Store README for [regeneration instructions](00-pet-store/README.md#regenerate) and the Hibernate README for [which files are hand-maintained](00-pet-store/hibernate/README.md#generated-versus-hand-maintained-files).
 
 ## Spring smoke matrix
 

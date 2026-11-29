@@ -1,6 +1,6 @@
 #!/bin/bash
 
-IMAGE_NAME=app
+IMAGE_NAME=pet-store-web
 REGISTRY=registry
 
 build() {

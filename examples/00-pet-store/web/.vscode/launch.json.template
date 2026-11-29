@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run Spring Boot",
+      "request": "launch",
+      "mainClass": "app.SpringBootApp",
+      "projectName": "pet-store-web",
+      "env": {
+        "SPRING_CONFIG_ADDITIONAL_LOCATION": "optional:file:${workspaceFolder}/.env.yaml"
+      }
+    }
+  ]
+}

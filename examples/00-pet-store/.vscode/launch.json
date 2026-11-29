@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "pet-store-web",
+      "request": "launch",
+      "mainClass": "app.SpringBootApp",
+      "projectName": "pet-store-web"
+    },
+    {
+      "type": "java",
+      "name": "pet-store-hibernate",
+      "request": "launch",
+      "mainClass": "app.SpringBootApp",
+      "projectName": "pet-store-hibernate"
+    }
+  ]
+}
