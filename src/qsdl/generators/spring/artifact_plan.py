@@ -32,6 +32,9 @@ def java_artifact(
     return TemplateArtifact(f"{root}/{template}.j2", f"{root}/{package_path}/{class_name}.java", bindings)
 
 
+DEFAULT_IGNORE = (".gitignore",)
+
+
 def plan_artifacts(
     package: spring.Package,
     models: Sequence[spring.ModelClass],
@@ -73,7 +76,6 @@ def _supporting_artifacts(package: spring.Package) -> Iterator[TemplateArtifact]
     yield from (
         TemplateArtifact("pom.j2", "pom.xml"),
         TemplateArtifact("README.j2", "README.md"),
-        TemplateArtifact(".qignore.j2", ".qignore"),
         TemplateArtifact(".gitignore.j2", ".gitignore"),
         TemplateArtifact("dev.j2", "dev.sh"),
         TemplateArtifact("docker-compose.j2", "docker-compose.yml"),

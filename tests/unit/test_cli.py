@@ -173,7 +173,7 @@ class TestGenerate:
 
         standalone = runner.invoke(app, ["validate", "-i", str(root)])
         assert standalone.exit_code == validate_status, standalone.output
-        generated = runner.invoke(app, ["generate", "openapi", "-i", str(root), "-o", str(output), "--write-version"])
+        generated = runner.invoke(app, ["generate", "openapi", "-i", str(root), "-o", str(output)])
         assert generated.exit_code == 1, generated.output
         assert isinstance(generated.exception, SystemExit)
         assert f"{imported}:1:" in generated.stderr
@@ -208,7 +208,7 @@ class TestGenerate:
         output = tmp_path / "out"
 
         standalone = runner.invoke(app, ["validate", "-i", str(root)])
-        generated = runner.invoke(app, ["generate", "spring", "-i", str(root), "-o", str(output), "--write-version"])
+        generated = runner.invoke(app, ["generate", "spring", "-i", str(root), "-o", str(output)])
         assert standalone.exit_code == generated.exit_code == 1
         assert standalone.stderr == generated.stderr
         assert standalone.stderr.count("error [LOG-204]:") == 2
@@ -229,15 +229,28 @@ class TestGenerate:
         assert "error [SEM-105]:" in standalone.stderr
         assert standalone.stderr in generated.stderr
 
-    def test_write_version_flag(self, tmp_path: Path) -> None:
+    def test_generation_records_and_refreshes_version(self, tmp_path: Path) -> None:
+        import yaml
+
         from qsdl import __version__
 
         output = tmp_path / "out"
-        result = runner.invoke(
-            app, ["generate", "void", "-i", str(_schema(tmp_path)), "-o", str(output), "--write-version"]
-        )
+        args = ["generate", "void", "-i", str(_schema(tmp_path)), "-o", str(output)]
+        config = output / ".qsdl"
+
+        result = runner.invoke(app, args)
         assert result.exit_code == 0, result.output
-        assert (output / ".qversion").read_text(encoding="utf-8") == __version__
+        assert yaml.safe_load(config.read_text(encoding="utf-8")) == {"version": __version__}
+
+        config.write_text("version: old\n", encoding="utf-8")
+        result = runner.invoke(app, args)
+        assert result.exit_code == 0, result.output
+        assert yaml.safe_load(config.read_text(encoding="utf-8")) == {"version": __version__}
+
+    def test_generate_rejects_removed_write_version_option(self, tmp_path: Path) -> None:
+        result = runner.invoke(app, ["generate", "void", "-i", str(_schema(tmp_path)), "--write-version"])
+        assert result.exit_code == 2, result.output
+        assert "--write-version" in result.output
 
 
 class TestValidate:

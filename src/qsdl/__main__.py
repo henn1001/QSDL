@@ -30,11 +30,9 @@ from rich.text import Text
 from textx.exceptions import TextXSemanticError, TextXSyntaxError
 
 from qsdl import __version__
-from qsdl.artifacts import GeneratedFiles
 from qsdl.dsl.diagnostics import Diagnostic, SchemaValidationError
 from qsdl.dsl.textx import analyze_schema
 from qsdl.exceptions import QsdlException
-from qsdl.writer import DirectoryWriter
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 config_app = typer.Typer(no_args_is_help=True, help="Inspect and author generator configuration.")
@@ -61,20 +59,12 @@ def _fail(message: str) -> None:
     raise typer.Exit(1)
 
 
-def _write_version_file(output: Path) -> None:
-    files = GeneratedFiles()
-    files.add_text(".qversion", __version__)
-    # A separate writer call intentionally applies the destination ignore policy here too.
-    DirectoryWriter(output).write(files)
-
-
 # fmt: off
 GeneratorArg = Annotated[str, typer.Argument(help="Builtin generator name or path to a custom generator (.py file or package dir).")]
 InputOpt = Annotated[Path, typer.Option("-i", "--input", help="Schema definition file.")]
 OutputOpt = Annotated[Path | None, typer.Option("-o", "--output", help="Output folder.")]
 ConfigOpt = Annotated[list[Path] | None, typer.Option("-c", "--config", exists=True, dir_okay=False, readable=True, help="JSON config file. Repeatable; later files win. Overridden by --set.")]
 SetOpt = Annotated[list[str] | None, typer.Option("-S", "--set", metavar="KEY=VALUE", help="Override one config field. Repeatable; last duplicate wins. Highest precedence.")]
-writeOpt = Annotated[bool, typer.Option("--write-version", help="Write a .qversion file.")]
 # fmt: on
 
 
@@ -85,7 +75,6 @@ def generate_cmd(
     output_path: OutputOpt = None,
     config: ConfigOpt = None,
     set_: SetOpt = None,
-    write_version: writeOpt = False,
 ) -> None:
     """Generate output for GENERATOR from a schema."""
     from qsdl import plugins
@@ -101,8 +90,6 @@ def generate_cmd(
             config_path=config,
             config=overrides,
         )
-        if write_version:
-            _write_version_file(output)
     except SchemaValidationError as error:
         _report_diagnostics(error.diagnostics, input_path)
     except (

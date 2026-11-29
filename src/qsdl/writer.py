@@ -18,8 +18,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 import pathspec
+import yaml
 
-from qsdl import logger
+from qsdl import __version__, logger
 from qsdl.artifacts import GeneratedFiles
 
 log = logger.getLogger(__name__)
@@ -40,21 +41,9 @@ class IgnorePolicy:
         self._spec = spec
 
     @classmethod
-    def from_directory(cls, root: Path) -> "IgnorePolicy":
-        """Load the preferred ignore file from an output directory."""
-        root = Path(root)
-        for filename in (".qignore", ".qsdl-ignore"):
-            ignore_path = root / filename
-            if ignore_path.is_file():
-                return cls.from_text(ignore_path.read_text(encoding="utf-8"))
-        return cls()
-
-    @classmethod
-    def from_text(cls, patterns: str) -> "IgnorePolicy":
-        """Build an ignore policy from pattern text."""
-        if not isinstance(patterns, str):
-            raise TypeError(f"ignore patterns must be str, got {patterns!r}")
-        return cls(pathspec.PathSpec.from_lines("gitwildmatch", patterns.splitlines()))
+    def from_patterns(cls, patterns: list[str]) -> "IgnorePolicy":
+        """Compile an ordered list of gitignore patterns."""
+        return cls(pathspec.PathSpec.from_lines("gitwildmatch", patterns))
 
     def matches(self, path: PurePosixPath) -> bool:
         """Return whether a logical artifact path matches the policy."""
@@ -76,7 +65,16 @@ class DirectoryWriter:
 
         self.root.mkdir(parents=True, exist_ok=True)
         resolved_root = self.root.resolve(strict=False)
-        ignore_policy = IgnorePolicy.from_directory(self.root)
+        config_path = self.root / ".qsdl"
+        self._require_below_root(PurePosixPath(".qsdl"), config_path, config_path.resolve(), resolved_root)
+        config_exists = config_path.exists()
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_exists else {}
+        if not isinstance(config, dict):
+            raise ValueError(f"{config_path}: expected a YAML mapping")
+        patterns = config.get("ignore", [])
+        if not isinstance(patterns, list) or not all(isinstance(pattern, str) for pattern in patterns):
+            raise ValueError(f"{config_path}: ignore must be a list of strings")
+        ignore_policy = IgnorePolicy.from_patterns(patterns)
         written: list[PurePosixPath] = []
         skipped: list[PurePosixPath] = []
 
@@ -85,11 +83,6 @@ class DirectoryWriter:
             destination = self.root.joinpath(*path.parts)
             if ignore_policy.matches(path):
                 log.info("skipping ignored file: %s", destination)
-                skipped.append(path)
-                continue
-
-            if path in (PurePosixPath(".qignore"), PurePosixPath(".qsdl-ignore")) and destination.exists():
-                log.info("skipping existing ignore file: %s", destination)
                 skipped.append(path)
                 continue
 
@@ -107,6 +100,10 @@ class DirectoryWriter:
                 destination.write_bytes(artifact.content)
             written.append(path)
 
+        if not config_exists and files.default_ignore:
+            config["ignore"] = list(files.default_ignore)
+        config["version"] = __version__
+        config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
         return WriteReport(tuple(written), tuple(skipped))
 
     @staticmethod

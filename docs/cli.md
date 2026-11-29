@@ -103,22 +103,6 @@ Keys are the generator's config field names; values are coerced to the declared 
 qsdl config validate spring -c config.json -S database=NO
 ```
 
-### Include Version File
-
-The `--write-version` flag writes a `.qversion` file to the output directory containing the QSDL version:
-
-```bash
-qsdl generate openapi -i myschema.qsdl --write-version
-```
-
-Output:
-
-```
-srcgen/
-├── openapi.yaml
-└── .qversion
-```
-
 ## Options
 
 ```
@@ -133,7 +117,6 @@ Options:
   -o, --output PATH           Output folder. Default: 'srcgen/' next to the input file.
   -c, --config PATH           JSON config file. Repeatable; later files win.
   -S, --set KEY=VALUE         Override one config field. Repeatable; wins over files.
-  --write-version             Write a .qversion file to the output folder.
   --help                      Show this message and exit.
 
 qsdl validate -i INPUT
@@ -154,8 +137,6 @@ qsdl list
 **`-c, --config PATH`** — Path to a JSON configuration file with generator-specific options. Repeatable; later files override earlier ones. See [Configuration](#configuration) for details.
 
 **`-S, --set KEY=VALUE`** — Override a single config field. Repeatable; overrides everything from `-c` files. Values are coerced to the field's declared type.
-
-**`--write-version`** — Write a `.qversion` file to the output directory with the QSDL version.
 
 **`qsdl config show GENERATOR`** — Print the default JSON configuration. Enums are printed using their JSON values.
 
@@ -215,68 +196,22 @@ By default, QSDL **overwrites** existing output files on regeneration. This is i
 
 However, you may want to **protect certain files** from being overwritten after you've added custom code to them.
 
-### Using .qignore
+### Output configuration
 
-The **Spring Boot generator** (and other generators) support a `.qignore` file to exclude specific files from being overwritten during regeneration.
+QSDL reads the YAML file `<output-dir>/.qsdl` before writing artifacts. The optional `ignore` list contains gitignore-style patterns relative to the output directory. Order matters: in this example, QSDL skips files under `src/test/` except `SmokeTest.java`.
 
-#### How to Use
-
-1. Create a `.qignore` file in your output directory
-2. List patterns for files you want to protect (one per line)
-3. Patterns follow **gitignore/dockerignore syntax** (glob-style wildcards)
-4. When you regenerate, matched files will not be overwritten
-
-#### Example .qignore
-
-```
-# Protect all files in the shared config directory
-src/main/java/app/shared/config/**
-
-# Protect custom utility classes
-src/main/java/app/shared/util/CustomHelper.java
-
-# Protect test files
-src/test/**
-
-# Protect resource files
-src/main/resources/application.yaml
+```yaml
+ignore:
+  - 'src/test/**'
+  - '!src/test/SmokeTest.java'
+version: '6.8.0'
 ```
 
-#### Pattern Syntax
+After successful generation, QSDL creates or refreshes `version` with the running version, even if every artifact was ignored. The update preserves the ignore list but may change YAML formatting or remove comments.
 
-The patterns follow **gitignore wildcard syntax**:
+#### Upgrade from legacy metadata files
 
-| Pattern          | Matches                                        |
-| ---------------- | ---------------------------------------------- |
-| `file.java`      | Exact filename                                 |
-| `*.java`         | All Java files                                 |
-| `path/to/*.java` | Java files in specific path                    |
-| `path/**`        | All files under a directory and subdirectories |
-| `src/main/**`    | All files under src/main/ tree                 |
-
-#### Workflow Example
-
-1. **First generation:**
-
-   ```bash
-   qsdl generate spring -i schema.qsdl -o ./src/
-   ```
-
-2. **Add custom code** to some generated files
-
-3. **Create .qignore** in `./src/` with:
-
-   ```
-   src/main/java/app/shared/config/**
-   src/main/java/app/shared/util/CustomService.java
-   ```
-
-4. **Regenerate** (these files will be skipped):
-   ```bash
-   qsdl generate spring -i schema.qsdl -o ./src/
-   ```
-
-The `.qignore` file itself is also protected and won't be overwritten.
+Before regenerating, copy the active patterns from `.qignore` (or `.qsdl-ignore` if you used that instead) into the `ignore` list in the same order. Use one YAML string per pattern; single-quote patterns such as `*.java`, `!src/test/SmokeTest.java`, or any pattern YAML could interpret as syntax or a non-string value. Skip blank lines and comments. QSDL does not read or migrate the legacy files. Drop `--write-version` from scripts; `.qversion` is no longer written.
 
 ## Configuration
 

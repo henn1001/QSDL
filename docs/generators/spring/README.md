@@ -95,46 +95,6 @@ app/shared/{config,constants,exception,model,util,web,persistence}/
 
 For an explicit custom configuration, the generated project follows the configured package paths. The default layout is shown above; custom paths should be documented alongside the configuration that selects them.
 
-<!-- Legacy custom-layout tree intentionally omitted: it was previously presented as the default. -->
-
-<!--
-```
-src/
-├── main/
-│   ├── java/
-│   │   └── com/example/travel/
-│   │       ├── TravelAPI.java               (Spring Boot entry point)
-│   │       ├── <package>/
-│   │       │   ├── api/                     (Controllers and Api interfaces)
-│   │       │   ├── service/                 (Business logic)
-│   │       │   ├── dto/                     (Request/Response DTOs)
-│   │       │   ├── entity/                  (JPA entities)
-│   │       │   ├── mapper/                  (DTO ↔ Entity mappers)
-│   │       │   └── repository/              (Spring Data repositories)
-│   │       ├── constant/                    (Enums)
-│   │       ├── exception/                   (Custom exceptions)
-│   │       ├── model/                       (Shared models)
-│   │       ├── config/                      (Spring configuration)
-│   │       └── util/                        (Utility classes)
-│   └── resources/
-│       ├── application.yaml                 (Spring application config)
-│       ├── logback-spring.xml               (Logging configuration)
-│       └── db/migration/                    (Flyway DB migrations from the bundled PostgreSQL generator)
-├── test/
-│   └── java/
-│       └── com/example/travel/
-│           ├── AbstractIntegrationTest.java
-│           ├── TestUtils.java
-│           └── <package>/
-│               ├── api/ControllerTest.java
-│               ├── service/ServiceTest.java
-│               └── repository/RepositoryTest.java
-├── pom.xml                                  (Maven build config)
-├── docker-compose.yml                       (PostgreSQL container for development)
-└── .qignore                                  (Files to exclude from generation)
-```
-
--->
 
 ### Package Layout with `@spring-package`
 

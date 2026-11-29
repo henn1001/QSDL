@@ -28,7 +28,7 @@ from qsdl.generators.openapi.config import OPENAPI_SCALAR, OpenApiConfig
 from qsdl.render import render_text
 
 from . import util
-from .artifact_plan import plan_artifacts
+from .artifact_plan import DEFAULT_IGNORE, plan_artifacts
 from .backends import BACKENDS
 from .config import IDTYPE, SPRING_CONTROLLER, SPRING_PACKAGE, SPRING_SCALAR, SpringConfig
 from .imports import generate_imports_for_template
@@ -130,7 +130,7 @@ class SpringGenerator(Generator):
             id_name = "uid"
             id_type = "String"
 
-        files = GeneratedFiles()
+        files = GeneratedFiles(default_ignore=DEFAULT_IGNORE)
         backend = BACKENDS[config.database]
 
         # Reset generator-local state for every build.

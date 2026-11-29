@@ -8,7 +8,7 @@ The schema declares a cursor-paginated pet search, but this example intentionall
 
 ### Generated versus hand-maintained files
 
-The schema under `domain/` is the source for the generated Spring project, bundled OpenAPI document, and baseline Flyway migration. `.qignore` protects hand-maintained files that the generator would otherwise overwrite, including the media API and controller and the order placement controller and test. The media storage service and tests, `application-properties.yaml`, and the follow-up Flyway migration are also hand-maintained, but need no `.qignore` entries because the generator does not emit them. Do not commit `storage/`, `target/`, or runtime logs.
+The schema under `domain/` is the source for the generated Spring project, bundled OpenAPI document, and baseline Flyway migration. `.qsdl` protects hand-maintained files that the generator would otherwise overwrite, including the media API and controller and the order placement controller and test. The media storage service and tests, `application-properties.yaml`, and the follow-up Flyway migration are also hand-maintained, but need no `.qsdl` entries because the generator does not emit them. Do not commit `storage/`, `target/`, or runtime logs.
 
 Pet media is stored outside the database. Set `PET_MEDIA_STORAGE_DIRECTORY` (or `pet-media.storage-directory`) to choose the storage root; the default is `./storage/pet-media`. Storage keys, not arbitrary filesystem paths, are persisted and used for downloads.
 
@@ -29,7 +29,7 @@ From `examples/00-pet-store/hibernate/`, run:
 
 ```bash
 qsdl generate spring -i ../domain/pet-store.qsdl -o . \
-  -S title=PetStore -S group_id=app -S artifact_id=app -S database=HIBERNATE
+  -S group_id=app -S artifact_id=pet-store-hibernate -S database=HIBERNATE
 ```
 
 Review the diff before committing. If the schema changes a contract implemented by the overlay, update the protected Java files by hand.

@@ -30,85 +30,82 @@ def test_writer_leaves_unrelated_stale_files_untouched(tmp_path: Path) -> None:
     assert stale.read_text(encoding="utf-8") == "keep"
 
 
-def test_writer_applies_qignore_to_relative_posix_paths(tmp_path: Path) -> None:
-    (tmp_path / ".qignore").write_text("src/**/ignored.java\n*.tmp\n", encoding="utf-8")
+def test_writer_applies_ordered_ignore_patterns(tmp_path: Path) -> None:
+    (tmp_path / ".qsdl").write_text("ignore: ['*.tmp', '!keep.tmp', 'src/**/ignored.java']\n", encoding="utf-8")
     files = GeneratedFiles()
     files.add_text("src/main/ignored.java", "ignored")
-    files.add_text("src/main/kept.java", "kept")
+    files.add_text("keep.tmp", "kept")
     files.add_text("notes.tmp", "ignored")
 
     report = DirectoryWriter(tmp_path).write(files)
 
-    assert report.written == (PurePosixPath("src/main/kept.java"),)
+    assert report.written == (PurePosixPath("keep.tmp"),)
     assert report.skipped == (PurePosixPath("notes.tmp"), PurePosixPath("src/main/ignored.java"))
-    assert not (tmp_path / "src/main/ignored.java").exists()
 
 
-def test_writer_uses_legacy_ignore_file_when_preferred_file_is_absent(tmp_path: Path) -> None:
-    (tmp_path / ".qsdl-ignore").write_text("ignored.txt\n", encoding="utf-8")
+@pytest.mark.parametrize("config", ["[]", "ignore: '*.txt'", "ignore: [true]", "ignore: null"])
+def test_writer_rejects_invalid_config_before_writes(tmp_path: Path, config: str) -> None:
+    (tmp_path / ".qsdl").write_text(config, encoding="utf-8")
     files = GeneratedFiles()
-    files.add_text("ignored.txt", "ignored")
-    files.add_text("kept.txt", "kept")
+    files.add_text("value.txt", "value")
 
-    report = DirectoryWriter(tmp_path).write(files)
+    with pytest.raises(ValueError, match=r"\.qsdl"):
+        DirectoryWriter(tmp_path).write(files)
 
-    assert report.written == (PurePosixPath("kept.txt"),)
-    assert report.skipped == (PurePosixPath("ignored.txt"),)
+    assert not (tmp_path / "value.txt").exists()
 
 
-def test_writer_prefers_qignore_when_both_ignore_files_exist(tmp_path: Path) -> None:
-    (tmp_path / ".qignore").write_text("ignored.txt\n", encoding="utf-8")
-    (tmp_path / ".qsdl-ignore").write_text("kept.txt\n", encoding="utf-8")
+@pytest.mark.parametrize("legacy", [".qignore", ".qsdl-ignore"])
+def test_writer_does_not_read_legacy_ignore_files(tmp_path: Path, legacy: str) -> None:
+    (tmp_path / legacy).write_text("value.txt\n", encoding="utf-8")
     files = GeneratedFiles()
-    files.add_text("ignored.txt", "ignored")
-    files.add_text("kept.txt", "kept")
+    files.add_text("value.txt", "value")
 
-    report = DirectoryWriter(tmp_path).write(files)
-
-    assert report.written == (PurePosixPath("kept.txt"),)
-    assert report.skipped == (PurePosixPath("ignored.txt"),)
-
-
-def test_generated_qignore_is_not_used_to_filter_the_same_batch(tmp_path: Path) -> None:
-    files = GeneratedFiles()
-    files.add_text(".qignore", "sibling.txt\n")
-    files.add_text("sibling.txt", "written")
-
-    report = DirectoryWriter(tmp_path).write(files)
-
-    assert report.written == (PurePosixPath(".qignore"), PurePosixPath("sibling.txt"))
-    assert (tmp_path / "sibling.txt").read_text(encoding="utf-8") == "written"
-
-
-def test_existing_ignore_files_are_not_overwritten(tmp_path: Path) -> None:
-    qignore = tmp_path / ".qignore"
-    legacy = tmp_path / ".qsdl-ignore"
-    qignore.write_text("existing qignore", encoding="utf-8")
-    legacy.write_text("existing legacy", encoding="utf-8")
-    files = GeneratedFiles()
-    files.add_text(".qignore", "new qignore")
-    files.add_text(".qsdl-ignore", "new legacy")
-
-    report = DirectoryWriter(tmp_path).write(files)
-
-    assert report.written == ()
-    assert report.skipped == (PurePosixPath(".qignore"), PurePosixPath(".qsdl-ignore"))
-    assert qignore.read_text(encoding="utf-8") == "existing qignore"
-    assert legacy.read_text(encoding="utf-8") == "existing legacy"
+    assert DirectoryWriter(tmp_path).write(files).written == (PurePosixPath("value.txt"),)
 
 
 def test_ignore_policy_is_reloaded_for_each_write(tmp_path: Path) -> None:
-    ignore_file = tmp_path / ".qignore"
-    ignore_file.write_text("value.txt\n", encoding="utf-8")
+    config = tmp_path / ".qsdl"
+    config.write_text("ignore: [value.txt]\n", encoding="utf-8")
     files = GeneratedFiles()
     files.add_text("value.txt", "value")
 
     first = DirectoryWriter(tmp_path).write(files)
-    ignore_file.write_text("", encoding="utf-8")
+    config.write_text("{}", encoding="utf-8")
     second = DirectoryWriter(tmp_path).write(files)
 
     assert first.skipped == (PurePosixPath("value.txt"),)
     assert second.written == (PurePosixPath("value.txt"),)
+
+
+def test_writer_records_version_despite_catch_all(tmp_path: Path) -> None:
+    import yaml
+
+    from qsdl import __version__
+
+    config = tmp_path / ".qsdl"
+    config.write_text("version: old\nignore: ['!keep.txt', '*']\n", encoding="utf-8")
+    files = GeneratedFiles()
+    files.add_text("keep.txt", "skipped")
+
+    assert DirectoryWriter(tmp_path).write(files).written == ()
+    assert yaml.safe_load(config.read_text(encoding="utf-8")) == {
+        "version": __version__,
+        "ignore": ["!keep.txt", "*"],
+    }
+
+
+def test_writer_does_not_update_version_after_a_failed_write(tmp_path: Path) -> None:
+    config = tmp_path / ".qsdl"
+    config.write_text("version: old\n", encoding="utf-8")
+    (tmp_path / "blocked.txt").mkdir()
+    files = GeneratedFiles()
+    files.add_text("blocked.txt", "not written")
+
+    with pytest.raises(IsADirectoryError):
+        DirectoryWriter(tmp_path).write(files)
+
+    assert config.read_text(encoding="utf-8") == "version: old\n"
 
 
 def test_writer_rejects_a_parent_symlink_that_escapes_root(tmp_path: Path) -> None:

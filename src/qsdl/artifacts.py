@@ -66,7 +66,10 @@ class GeneratedFile:
 class GeneratedFiles:
     """A mutable, deterministically ordered collection of generated files."""
 
-    def __init__(self, files: Iterable[GeneratedFile] | None = None) -> None:
+    def __init__(
+        self, files: Iterable[GeneratedFile] | None = None, *, default_ignore: tuple[str, ...] = ()
+    ) -> None:
+        self.default_ignore = default_ignore
         self._files: dict[PurePosixPath, GeneratedFile] = {}
         if files is not None:
             for artifact in files:

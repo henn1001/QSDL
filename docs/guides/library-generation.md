@@ -163,7 +163,6 @@ generate(Path("srcgen"), generator_name="openapi", raw_schema="type User { name:
 - Artifact paths are relative POSIX paths, independent of the host filesystem.
 - Duplicate artifact paths are errors when generators construct/return `GeneratedFiles` (`GeneratedFiles.add()`/`extend()`); generation does not silently overwrite
   an artifact.
-- Ignore files (`.qignore`, or the legacy `.qsdl-ignore`) affect
-  `DirectoryWriter` materialization, not the result returned by `build()`.
+- `DirectoryWriter` reads the YAML `ignore` list from `<output-dir>/.qsdl` and records `version` there after successful writes. These rules do not affect the result returned by `build()`. To convert `.qignore` or `.qsdl-ignore`, copy the patterns into the list in their original order; see the [YAML example and migration steps](../cli.md#output-configuration).
 - Each `build()` creates a fresh generator configuration instance, so separate
   builds do not share configuration mutations.
