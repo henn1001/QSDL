@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [6.8.0](https://github.com/henn1001/QSDL/compare/v6.7.0...v6.8.0) (2026-11-29)
+
+### Features
+
+* **cli:** add standalone schema validation ([f7b8ac2](https://github.com/henn1001/QSDL/commit/f7b8ac2d1101808d747eb2a093cea2c070688ddd))
+* **spring:** isolate persistence backends and make NO database-free ([f9e3b12](https://github.com/henn1001/QSDL/commit/f9e3b12b4412b85de2d3acbd779965fcc55762d6))
+* **spring:** migrate querydsl to maintained openfeign fork ([7e124d4](https://github.com/henn1001/QSDL/commit/7e124d4a3a8a33f6e65877a58cf919cb9e6cc7b6))
+* **spring:** remove repository annotation as recommened by ide ([f58899a](https://github.com/henn1001/QSDL/commit/f58899a22fe42888ee99ed65aa6269720b346085))
+
 ## [6.7.0](https://github.com/henn1001/QSDL/compare/v6.6.0...v6.7.0) (2026-11-24)
 
 ### Features
