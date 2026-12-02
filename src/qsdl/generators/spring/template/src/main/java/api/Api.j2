@@ -25,7 +25,7 @@ public interface {{api.name}}Api {
     {%- if operation.produces %}, produces = {{ "{\"" + operation.produces + "\"}"}}{% endif %}
     {%- if operation.consumes %}, consumes = {{ "{\"" + operation.consumes + "\"}"}}{% endif %})
     default ResponseEntity<{{operation.response_type}}> {{operation.source.name}}({{macro.paramsApi(operation)}}) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 {% endfor %}}
 {{""}}

@@ -34,11 +34,11 @@ public class OrderPlacementController extends BaseController implements OrderPla
 
     @Override
     public ResponseEntity<Order> placeOrder(OrderRequest order) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @Override
     public ResponseEntity<Order> updateOrderStatus(Long orderId, UpdateOrderStatusRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

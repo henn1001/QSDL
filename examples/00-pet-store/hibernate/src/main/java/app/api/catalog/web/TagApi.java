@@ -34,7 +34,7 @@ public interface TagApi {
      */
     @GetMapping(value = "/pets/{pet_id}/tags", produces = {"application/json"})
     default ResponseEntity<CursorPage<Tag>> getTagsForPet(@PathVariable("pet_id") Long petId, CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -44,7 +44,7 @@ public interface TagApi {
      */
     @PostMapping(value = "/pets/{pet_id}/tags/{id}/add")
     default ResponseEntity<Void> addTagToPet(@PathVariable("pet_id") Long petId, @PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -54,7 +54,7 @@ public interface TagApi {
      */
     @PostMapping(value = "/pets/{pet_id}/tags/{id}/remove")
     default ResponseEntity<Void> removeTagFromPet(@PathVariable("pet_id") Long petId, @PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -64,7 +64,7 @@ public interface TagApi {
      */
     @GetMapping(value = "/tags", produces = {"application/json"})
     default ResponseEntity<CursorPage<Tag>> getTags(CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -74,7 +74,7 @@ public interface TagApi {
      */
     @PostMapping(value = "/tags", produces = {"application/json"}, consumes = {"application/json"})
     default ResponseEntity<Tag> createTag(@Valid @RequestBody TagRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -84,7 +84,7 @@ public interface TagApi {
      */
     @GetMapping(value = "/tags/{id}", produces = {"application/json"})
     default ResponseEntity<Tag> getTag(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -94,7 +94,7 @@ public interface TagApi {
      */
     @PatchMapping(value = "/tags/{id}", produces = {"application/json"}, consumes = {"application/merge-patch+json"})
     default ResponseEntity<Tag> updateTag(@PathVariable("id") Long id, @RequestBody JsonMergePatch patch) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -104,6 +104,6 @@ public interface TagApi {
      */
     @DeleteMapping(value = "/tags/{id}")
     default ResponseEntity<Void> deleteTag(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

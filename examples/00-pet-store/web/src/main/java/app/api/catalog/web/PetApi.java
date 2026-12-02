@@ -34,7 +34,7 @@ public interface PetApi {
      */
     @GetMapping(value = "/pets/search", produces = {"application/json"})
     default ResponseEntity<CursorPage<Pet>> searchPets(@Valid SearchPetsFilter filter, CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -44,7 +44,7 @@ public interface PetApi {
      */
     @GetMapping(value = "/pets", produces = {"application/json"})
     default ResponseEntity<CursorPage<Pet>> getPets(@Valid GetPetsFilter filter, CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -54,7 +54,7 @@ public interface PetApi {
      */
     @PostMapping(value = "/pets", produces = {"application/json"}, consumes = {"application/json"})
     default ResponseEntity<Pet> createPet(@Valid @RequestBody PetRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -64,7 +64,7 @@ public interface PetApi {
      */
     @GetMapping(value = "/pets/{id}", produces = {"application/json"})
     default ResponseEntity<Pet> getPet(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -74,7 +74,7 @@ public interface PetApi {
      */
     @PatchMapping(value = "/pets/{id}", produces = {"application/json"}, consumes = {"application/merge-patch+json"})
     default ResponseEntity<Pet> updatePet(@PathVariable("id") Long id, @RequestBody JsonMergePatch patch) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -84,6 +84,6 @@ public interface PetApi {
      */
     @DeleteMapping(value = "/pets/{id}")
     default ResponseEntity<Void> deletePet(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

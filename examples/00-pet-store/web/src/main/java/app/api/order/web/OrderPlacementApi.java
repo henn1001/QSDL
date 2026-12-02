@@ -33,7 +33,7 @@ public interface OrderPlacementApi {
      */
     @PostMapping(value = "/orders/place", produces = {"application/json"}, consumes = {"application/json"})
     default ResponseEntity<Order> placeOrder(@Valid @RequestBody OrderRequest order) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -41,6 +41,6 @@ public interface OrderPlacementApi {
      */
     @PatchMapping(value = "/orders/{order_id}/status", produces = {"application/json"}, consumes = {"application/json"})
     default ResponseEntity<Order> updateOrderStatus(@PathVariable("order_id") Long orderId, @Valid @RequestBody UpdateOrderStatusRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

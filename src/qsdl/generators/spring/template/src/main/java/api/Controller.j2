@@ -34,7 +34,7 @@ public class {{api.name}}Controller extends BaseController implements {{api.name
         {{api.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
         return ResponseEntity.status({{operation.source.directive.status.value}}).build();
     {% else %}
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     {% endif %}
     }
 {% endfor %}}

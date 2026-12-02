@@ -90,10 +90,14 @@ class TestSpringSpecifics:
             "deleteTask": "ResponseEntity.status(204).build()",
             "addTagToProject": "ResponseEntity.status(204).build()",
             "removeTagFromProject": "ResponseEntity.status(204).build()",
-            "submit": "new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED)",
+            "submit": "ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()",
         }.items():
             assert re.search(rf"\b{method}\([^\n]*\) \{{[^}}]*return {re.escape(response)};", controllers), method
-        assert re.search(r"\bsubmit\([^\n]*\) \{\s*return new ResponseEntity<>\(HttpStatus.NOT_IMPLEMENTED\);", api)
+        assert re.search(
+            r"\bsubmit\([^\n]*\) \{\s*return ResponseEntity.status\(HttpStatus.NOT_IMPLEMENTED\).build\(\);", api
+        )
+        handler = files.text("src/main/java/app/shared/exception/GlobalExceptionHandler.java")
+        assert "ResponseEntity.status(HttpStatus.valueOf(enrichedError.status())).body(enrichedError)" in handler
 
     def test_string_ids_use_external_uid_in_services(self) -> None:
         files = SpringTestUtils.generate(self.PROJECT_SCHEMA, config={"id_type": "STRING"})

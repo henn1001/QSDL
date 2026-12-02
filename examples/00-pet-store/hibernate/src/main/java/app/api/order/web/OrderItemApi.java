@@ -34,7 +34,7 @@ public interface OrderItemApi {
      */
     @GetMapping(value = "/orders/{order_id}/orderitems", produces = {"application/json"})
     default ResponseEntity<CursorPage<OrderItem>> getOrderitems(@PathVariable("order_id") Long orderId, CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -44,7 +44,7 @@ public interface OrderItemApi {
      */
     @PostMapping(value = "/orders/{order_id}/orderitems", produces = {"application/json"}, consumes = {"application/json"})
     default ResponseEntity<OrderItem> createOrderitem(@PathVariable("order_id") Long orderId, @Valid @RequestBody OrderItemRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -54,7 +54,7 @@ public interface OrderItemApi {
      */
     @GetMapping(value = "/orders/{order_id}/orderitems/{id}", produces = {"application/json"})
     default ResponseEntity<OrderItem> getOrderitem(@PathVariable("order_id") Long orderId, @PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -64,7 +64,7 @@ public interface OrderItemApi {
      */
     @PatchMapping(value = "/orders/{order_id}/orderitems/{id}", produces = {"application/json"}, consumes = {"application/merge-patch+json"})
     default ResponseEntity<OrderItem> updateOrderitem(@PathVariable("order_id") Long orderId, @PathVariable("id") Long id, @RequestBody JsonMergePatch patch) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -74,6 +74,6 @@ public interface OrderItemApi {
      */
     @DeleteMapping(value = "/orders/{order_id}/orderitems/{id}")
     default ResponseEntity<Void> deleteOrderitem(@PathVariable("order_id") Long orderId, @PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

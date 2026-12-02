@@ -34,7 +34,7 @@ public interface PetMediaApi {
      */
     @PostMapping(value = "/pets/media/upload", produces = {"application/json"}, consumes = {"multipart/form-data"})
     default ResponseEntity<PetMedia> uploadPetMedia(@Valid @RequestBody UploadPetMediaRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -42,7 +42,7 @@ public interface PetMediaApi {
      */
     @GetMapping(value = "/pets/media", produces = {"application/json"})
     default ResponseEntity<List<PetMedia>> listPetMedia(@Valid ListPetMediaFilter filter) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -50,6 +50,6 @@ public interface PetMediaApi {
      */
     @GetMapping(value = "/pets/media/download", produces = {"application/octet-stream"})
     default ResponseEntity<byte[]> downloadPetMedia(@Valid DownloadPetMediaFilter filter) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

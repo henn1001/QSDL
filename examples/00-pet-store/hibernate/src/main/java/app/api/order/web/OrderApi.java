@@ -33,7 +33,7 @@ public interface OrderApi {
      */
     @GetMapping(value = "/orders", produces = {"application/json"})
     default ResponseEntity<CursorPage<Order>> getOrders(CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -43,6 +43,6 @@ public interface OrderApi {
      */
     @GetMapping(value = "/orders/{id}", produces = {"application/json"})
     default ResponseEntity<Order> getOrder(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

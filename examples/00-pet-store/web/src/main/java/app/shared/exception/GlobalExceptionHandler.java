@@ -40,7 +40,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         log.warn(enrichedError.toString());
 
-        return new ResponseEntity<>(enrichedError, HttpStatus.valueOf(enrichedError.status()));
+        return ResponseEntity.status(HttpStatus.valueOf(enrichedError.status())).body(enrichedError);
     }
 
     /**

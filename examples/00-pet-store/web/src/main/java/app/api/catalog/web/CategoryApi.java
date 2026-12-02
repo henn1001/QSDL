@@ -34,7 +34,7 @@ public interface CategoryApi {
      */
     @GetMapping(value = "/categorys", produces = {"application/json"})
     default ResponseEntity<CursorPage<Category>> getCategorys(CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -44,7 +44,7 @@ public interface CategoryApi {
      */
     @PostMapping(value = "/categorys", produces = {"application/json"}, consumes = {"application/json"})
     default ResponseEntity<Category> createCategory(@Valid @RequestBody CategoryRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -54,7 +54,7 @@ public interface CategoryApi {
      */
     @GetMapping(value = "/categorys/{id}", produces = {"application/json"})
     default ResponseEntity<Category> getCategory(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -64,7 +64,7 @@ public interface CategoryApi {
      */
     @PatchMapping(value = "/categorys/{id}", produces = {"application/json"}, consumes = {"application/merge-patch+json"})
     default ResponseEntity<Category> updateCategory(@PathVariable("id") Long id, @RequestBody JsonMergePatch patch) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     /**
@@ -74,6 +74,6 @@ public interface CategoryApi {
      */
     @DeleteMapping(value = "/categorys/{id}")
     default ResponseEntity<Void> deleteCategory(@PathVariable("id") Long id) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

@@ -35,16 +35,16 @@ public class PetMediaController extends BaseController implements PetMediaApi {
 
     @Override
     public ResponseEntity<PetMedia> uploadPetMedia(UploadPetMediaRequest request) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @Override
     public ResponseEntity<List<PetMedia>> listPetMedia(ListPetMediaFilter filter) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @Override
     public ResponseEntity<byte[]> downloadPetMedia(DownloadPetMediaFilter filter) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

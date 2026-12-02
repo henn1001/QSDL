@@ -40,7 +40,7 @@ public class PetController extends BaseController implements PetApi {
 
     @Override
     public ResponseEntity<CursorPage<Pet>> searchPets(SearchPetsFilter filter, CursorPageable pageable) {
-        return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @Override
