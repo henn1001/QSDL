@@ -55,18 +55,23 @@ class IgnorePolicy:
 class DirectoryWriter:
     """Materialize generated artifacts below a local directory."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, context_path: Path | None = None) -> None:
         self.root = Path(root)
+        self.context_path = Path(context_path) if context_path is not None else self.root
 
     def write(self, files: GeneratedFiles) -> WriteReport:
         """Write artifacts while applying the destination's ignore policy."""
         if not isinstance(files, GeneratedFiles):
             raise TypeError(f"can only write GeneratedFiles, got {files!r}")
 
+        resolved_root = self.root.resolve()
+        context = self.context_path.resolve()
+        if not resolved_root.is_relative_to(context):
+            raise ValueError(f"output directory {resolved_root} is outside generation context {context}")
+        output_prefix = PurePosixPath(resolved_root.relative_to(context).as_posix())
+        config_path = context / ".qsdl"
+        self._require_below_root(PurePosixPath(".qsdl"), config_path, config_path.resolve(), context)
         self.root.mkdir(parents=True, exist_ok=True)
-        resolved_root = self.root.resolve(strict=False)
-        config_path = self.root / ".qsdl"
-        self._require_below_root(PurePosixPath(".qsdl"), config_path, config_path.resolve(), resolved_root)
         config_exists = config_path.exists()
         config = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_exists else {}
         if not isinstance(config, dict):
@@ -81,7 +86,7 @@ class DirectoryWriter:
         for artifact in files:
             path = artifact.path
             destination = self.root.joinpath(*path.parts)
-            if ignore_policy.matches(path):
+            if ignore_policy.matches(output_prefix / path):
                 log.info("skipping ignored file: %s", destination)
                 skipped.append(path)
                 continue
@@ -100,7 +105,7 @@ class DirectoryWriter:
                 destination.write_bytes(artifact.content)
             written.append(path)
 
-        if not config_exists and files.default_ignore:
+        if context == resolved_root and not config_exists and files.default_ignore:
             config["ignore"] = list(files.default_ignore)
         config["version"] = __version__
         config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")

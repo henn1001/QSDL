@@ -198,7 +198,9 @@ However, you may want to **protect certain files** from being overwritten after 
 
 ### Output configuration
 
-QSDL reads the YAML file `<output-dir>/.qsdl` before writing artifacts. The optional `ignore` list contains gitignore-style patterns relative to the output directory. Order matters: in this example, QSDL skips files under `src/test/` except `SmokeTest.java`.
+QSDL reads `<context>/.qsdl` before writing artifacts. `--context PATH` selects the generation context; relative paths resolve from the working directory. The output must be inside the context or equal to it. When omitted, the context is the resolved output directory.
+
+The optional `ignore` list contains gitignore-style patterns relative to the context. Order matters: in this example, QSDL skips files under `src/test/` except `SmokeTest.java`.
 
 ```yaml
 ignore:
@@ -207,7 +209,7 @@ ignore:
 version: '6.8.0'
 ```
 
-After successful generation, QSDL creates or refreshes `version` with the running version, even if every artifact was ignored. The update preserves the ignore list but may change YAML formatting or remove comments.
+After successful generation, QSDL creates or refreshes `version` with the running version, even if every artifact was ignored. The update preserves the ignore list but may change YAML formatting or remove comments. QSDL does not protect concurrent access to `.qsdl`; serialize generation and edits if you need that guarantee. The version is not a batch-success marker.
 
 #### Upgrade from legacy metadata files
 

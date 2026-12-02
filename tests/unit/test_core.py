@@ -180,3 +180,9 @@ class TestCore:
         assert generate(tmp_path, generator_name="openapi", raw_schema=schema) is None
 
         assert (tmp_path / "openapi.yaml").read_bytes() == expected.text("openapi.yaml").encode("utf-8")
+        assert (tmp_path / ".qsdl").exists()
+
+        output = tmp_path / "nested"
+        generate(output, context_path=tmp_path, generator_name="openapi", raw_schema=schema)
+        assert (output / "openapi.yaml").read_bytes() == (tmp_path / "openapi.yaml").read_bytes()
+        assert not (output / ".qsdl").exists()

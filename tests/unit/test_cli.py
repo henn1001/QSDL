@@ -99,6 +99,25 @@ def test_validate_operation_status(tmp_path: Path, payload: str, valid: bool) ->
 
 
 class TestGenerate:
+    def test_generation_context(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        schema = _schema(tmp_path)
+        (tmp_path / ".qsdl").write_text("ignore: ['/api/v2/a/openapi.yaml']\n", encoding="utf-8")
+        args = ["generate", "openapi", "-i", str(schema)]
+
+        shared = runner.invoke(app, [*args, "-o", "api/v2/a", "--context", "."])
+        assert shared.exit_code == 0, shared.output
+        assert not list((tmp_path / "api/v2/a").iterdir())
+
+        default = runner.invoke(app, args)
+        assert default.exit_code == 0, default.output
+        assert (schema.parent / "srcgen/.qsdl").exists()
+
+        invalid = runner.invoke(app, [*args, "-o", "outside", "--context", "context"])
+        assert invalid.exit_code == 1, invalid.output
+        assert "outside generation context" in invalid.stderr
+        assert not (tmp_path / "outside").exists()
+
     def test_set_overrides_config_file(self, tmp_path: Path) -> None:
         schema = _schema(tmp_path)
         config_file = tmp_path / "base.json"

@@ -75,6 +75,7 @@ def generate_cmd(
     output_path: OutputOpt = None,
     config: ConfigOpt = None,
     set_: SetOpt = None,
+    context_path: Annotated[Path | None, typer.Option("--context", help="Directory containing .qsdl.")] = None,
 ) -> None:
     """Generate output for GENERATOR from a schema."""
     from qsdl import plugins
@@ -89,6 +90,7 @@ def generate_cmd(
             input_path=input_path,
             config_path=config,
             config=overrides,
+            context_path=context_path,
         )
     except SchemaValidationError as error:
         _report_diagnostics(error.diagnostics, input_path)
@@ -98,7 +100,7 @@ def generate_cmd(
         TextXSyntaxError,
         dacite.DaciteError,
         OSError,
-        json.JSONDecodeError,
+        ValueError,
     ) as error:
         _fail(str(error))
 

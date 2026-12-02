@@ -141,8 +141,9 @@ def generate(
     raw_schema: str | None = None,
     config_path: Path | str | list[Path | str] | tuple[Path | str, ...] | None = None,
     config: Mapping[str, object] | None = None,
+    context_path: Path | None = None,
 ) -> None:
-    """Build generator output and materialize it below ``output_path``."""
+    """Materialize generator output using the selected context's metadata."""
     if generator_name is None:
         raise QsdlException("a generator is required")
 
@@ -156,5 +157,5 @@ def generate(
 
     log.info("calling generator")
     files = _invoke(prepared, output_path)
-    DirectoryWriter(output_path).write(files)
+    DirectoryWriter(output_path, context_path=context_path).write(files)
     log.info("all done!")

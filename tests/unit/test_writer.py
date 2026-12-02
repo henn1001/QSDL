@@ -88,7 +88,9 @@ def test_writer_records_version_despite_catch_all(tmp_path: Path) -> None:
     files = GeneratedFiles()
     files.add_text("keep.txt", "skipped")
 
-    assert DirectoryWriter(tmp_path).write(files).written == ()
+    output = tmp_path / "out"
+    assert DirectoryWriter(output, context_path=tmp_path).write(files).written == ()
+    assert not (output / ".qsdl").exists()
     assert yaml.safe_load(config.read_text(encoding="utf-8")) == {
         "version": __version__,
         "ignore": ["!keep.txt", "*"],
@@ -98,12 +100,13 @@ def test_writer_records_version_despite_catch_all(tmp_path: Path) -> None:
 def test_writer_does_not_update_version_after_a_failed_write(tmp_path: Path) -> None:
     config = tmp_path / ".qsdl"
     config.write_text("version: old\n", encoding="utf-8")
-    (tmp_path / "blocked.txt").mkdir()
+    output = tmp_path / "out"
+    (output / "blocked.txt").mkdir(parents=True)
     files = GeneratedFiles()
     files.add_text("blocked.txt", "not written")
 
     with pytest.raises(IsADirectoryError):
-        DirectoryWriter(tmp_path).write(files)
+        DirectoryWriter(output, context_path=tmp_path).write(files)
 
     assert config.read_text(encoding="utf-8") == "version: old\n"
 
@@ -126,3 +129,51 @@ def test_writer_rejects_a_parent_symlink_that_escapes_root(tmp_path: Path) -> No
         DirectoryWriter(root).write(files)
 
     assert not (outside / "file.txt").exists()
+
+
+def test_writer_uses_context_relative_rules(tmp_path: Path) -> None:
+    (tmp_path / ".qsdl").write_text("ignore: ['/a/*.txt', '!/a/keep.txt']\n", encoding="utf-8")
+    a = tmp_path / "a"
+    a.mkdir()
+    (a / ".qsdl").write_text("ignore: ['*']\n", encoding="utf-8")
+    files = GeneratedFiles()
+    files.add_text("value.txt", "value")
+    files.add_text("keep.txt", "keep")
+
+    assert DirectoryWriter(a, context_path=tmp_path).write(files).skipped == (PurePosixPath("value.txt"),)
+    assert DirectoryWriter(tmp_path / "b", context_path=tmp_path).write(files).skipped == ()
+    assert not (tmp_path / "b/.qsdl").exists()
+    assert (a / ".qsdl").read_text(encoding="utf-8") == "ignore: ['*']\n"
+
+
+def test_writer_rejects_output_symlink_outside_context(tmp_path: Path) -> None:
+    context = tmp_path / "context"
+    context.mkdir()
+    output = context / "linked"
+    try:
+        output.symlink_to(tmp_path, target_is_directory=True)
+    except OSError:
+        pytest.skip("directory symlinks are not available on this platform")
+
+    with pytest.raises(ValueError, match="outside generation context"):
+        DirectoryWriter(output, context_path=context).write(GeneratedFiles())
+
+    assert not (context / ".qsdl").exists()
+    assert not (tmp_path / ".qsdl").exists()
+
+
+@pytest.mark.parametrize("existing_config", [False, True])
+def test_shared_context_does_not_seed_defaults(tmp_path: Path, existing_config: bool) -> None:
+    import yaml
+
+    config = tmp_path / ".qsdl"
+    if existing_config:
+        config.write_text("ignore: ['*.tmp']\n", encoding="utf-8")
+    files = GeneratedFiles(default_ignore=(".gitignore",))
+    files.add_text(".gitignore", "generated")
+    output = tmp_path / "out"
+
+    DirectoryWriter(output, context_path=tmp_path).write(files)
+    assert (output / ".gitignore").exists()
+    assert not (output / ".qsdl").exists()
+    assert yaml.safe_load(config.read_text(encoding="utf-8")).get("ignore") == (["*.tmp"] if existing_config else None)
