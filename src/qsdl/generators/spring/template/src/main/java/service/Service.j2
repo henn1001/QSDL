@@ -15,10 +15,10 @@ public class {{api.name}}Service {
 
 {% print backend.fields() %}
 {% print backend.helpers() %}
-{% for operation in api.operations if operation.source.is_generated %}
+{% for operation in api.service_operations %}
 
 {% print backend.annotation(operation) %}
-    public {{operation.response_type}} {{operation.source.name}}({{macro.paramsService(operation)}}) throws AppException {
+    public {{operation.response_type}} {{operation.name}}({{macro.paramsService(operation)}}) throws AppException {
 
 {% print backend.body(operation) %}
     }

@@ -22,7 +22,7 @@ public class {{api.name}}Controller extends BaseController implements {{api.name
     {% if operation.source.is_generated and operation.source.value %}
         {% if operation.method in ["post"] %}
         {% elif operation.method == "patch" %}
-        {{operation.response_type}} current = {{api.name|lower}}Service.{{operation.source.name | replace('update', 'get')}}({{macro.paramsCallServiceGetter(operation)}});
+        {{operation.response_type}} current = {{api.name|lower}}Service.{{operation.patch_read_name}}({{macro.paramsCallServiceGetter(operation)}});
         {{operation.body_parameters[0].type}} target = {{api.name|lower}}Mapper.toRequest(current);
         {{operation.body_parameters[0].type}} request = JsonMergePatchUtil.apply(patch, target);
 

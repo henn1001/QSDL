@@ -57,6 +57,8 @@ def parse_apis(schema: Schema) -> list[ApiClass]:
         apis.append(api_class)
 
     apis = util.sort_api_controller(apis)
+    for api in apis:
+        api.resolve_service_operations()
 
     return apis
 

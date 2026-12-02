@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass, field
 
 import qsdl.casing as qfilter
@@ -51,6 +52,8 @@ class Operation:
 
     source: dsl.Operation = field(repr=False, compare=False)
     method: str = field(init=False)
+    name: str = field(init=False)
+    patch_read_name: str | None = field(init=False, default=None)
     parent: spring.Parent | None = field(init=False, default=None)
     path_parameters: list[Parameter] = field(init=False, default_factory=list)
     body_parameters: list[Parameter] = field(init=False, default_factory=list)
@@ -64,6 +67,7 @@ class Operation:
         source = self.source
         directive = source.directive
         self.method = directive.method.value.lower()
+        self.name = source.name
 
         if source.domain_object and source.domain_parent:
             self.parent = util.get_parent_for(source.domain_object.name, source.domain_parent.name)
@@ -97,6 +101,7 @@ class ApiClass:
     name: str = field(init=False)
     model: spring.ModelClass | None = field(init=False, default=None)
     operations: list[Operation] = field(init=False)
+    service_operations: list[Operation] = field(init=False, default_factory=list)
     package_priority: int = field(init=False, default=0)
     package: spring.Package = field(init=False)
 
@@ -125,6 +130,30 @@ class ApiClass:
             self.package_priority = 1
         else:
             self.package = spring.Package(util.Store.config)
+
+    def resolve_service_operations(self) -> None:
+        """Resolve generated PATCH reads within the grouped service."""
+        self.service_operations = [op for op in self.operations if op.source.is_generated]
+        reads = {
+            (id(op.source.domain_object), id(op.source.domain_parent)): op
+            for op in self.service_operations
+            if op.method == "get" and not op.source.is_array and not op.source.directive.is_pageable
+        }
+        for op in self.operations:
+            if op.method != "patch" or not op.source.is_generated or not op.source.value:
+                continue
+            scope = (id(op.source.domain_object), id(op.source.domain_parent))
+            read = reads.get(scope)
+            if read is None:
+                read = copy(op)
+                read.name = "get" + op.name.removeprefix("update")
+                read.method = "get"
+                read.body_parameters = []
+                read.request_dto_name = None
+                read.filter_name = None
+                self.service_operations.append(read)
+                reads[scope] = read
+            op.patch_read_name = read.name
 
     @property
     def controller_target(self) -> str | None:

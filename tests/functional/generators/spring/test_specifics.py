@@ -12,6 +12,21 @@ class TestSpringSpecifics:
         type Project { name: String! }
     """
 
+    @pytest.mark.parametrize("database", ["HIBERNATE", "NO"])
+    @pytest.mark.parametrize("include_get", [False, True])
+    def test_generated_patch_read(self, database: str, include_get: bool) -> None:
+        selection = '"GET", "UPDATE"' if include_get else '"UPDATE"'
+        files = SpringTestUtils.generate(
+            f"type Project {{ name: String! extend api @generate({selection}) {{}} }}", config={"database": database}
+        )
+        root = "src/main/java/app/api/general"
+        assert files.text(f"{root}/ProjectService.java").count("Project getProject(Long id)") == 1
+        controller = files.text(f"{root}/web/ProjectController.java")
+        assert "projectService.getProject(id)" in controller
+        assert ("ResponseEntity<Project> getProject(" in controller) == include_get
+        assert ("@GetMapping" in files.text(f"{root}/web/ProjectApi.java")) == include_get
+        assert ("operationId: getProject" in files.text("src/main/resources/openapi.yaml")) == include_get
+
     def test_custom_folder_layout(self) -> None:
         config = {
             "base_package": "com.supertest",
@@ -44,6 +59,7 @@ class TestSpringSpecifics:
             files, "src/main/java/app/api/incident/web/BuzzwordController.java"
         )
         SpringTestUtils.assert_contains(controller_content, "public class BuzzwordController", "submitQuery")
+        assert "current =" not in controller_content.split("submitQuery(", 1)[1].split("}", 1)[0]
         api_content = SpringTestUtils.read_file(files, "src/main/java/app/api/incident/web/BuzzwordApi.java")
         SpringTestUtils.assert_contains(api_content, '@PatchMapping(value = "/query",', "submitQuery")
 
