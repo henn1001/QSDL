@@ -1,0 +1,7 @@
+base OrderBookPriceLevelItem {
+    price: Double!
+}
+
+type Order {
+    price: Double!
+}

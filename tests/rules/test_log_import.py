@@ -31,6 +31,106 @@ from qsdl.dsl.textx import parse_schema
 from .conftest import QsdlFileFixture
 
 
+def test_named_import_selectors(qsdl_file: QsdlFileFixture) -> None:
+    qsdl_file("models.qsdl", "base First {} base Second {}")
+    root = qsdl_file("main.qsdl", 'import { First, Second } from "models.qsdl"')
+    schema = parse_schema(input_path=root)
+    assert [selector.name for selector in schema.imports[0].selectors] == ["First", "Second"]
+
+
+def test_named_import_requires_local_declaration(qsdl_file: QsdlFileFixture) -> None:
+    qsdl_file("models.qsdl", "base First {}")
+    qsdl_file("bridge.qsdl", 'import "models.qsdl"')
+    root = qsdl_file("main.qsdl", 'import { First } from "bridge.qsdl"')
+    with pytest.raises(TextXSemanticError, match="not declared") as error:
+        parse_schema(input_path=root)
+    assert (error.value.line, error.value.col) == (1, 10)
+
+
+def test_named_import_invalid_extension(qsdl_file: QsdlFileFixture) -> None:
+    root = qsdl_file("main.qsdl", 'import { First } from "models.txt"')
+    with pytest.raises(TextXSemanticError, match="must use the .qsdl extension"):
+        parse_schema(input_path=root)
+
+
+def test_mixed_import_cycle(qsdl_file: QsdlFileFixture) -> None:
+    qsdl_file("bridge.qsdl", 'import "main.qsdl"\nbase First {}')
+    root = qsdl_file("main.qsdl", 'import { First } from "bridge.qsdl"')
+    with pytest.raises(TextXSemanticError, match="Circular import"):
+        parse_schema(input_path=root)
+
+
+@pytest.mark.parametrize("reference", ["Hidden", "Sibling"])
+def test_named_import_does_not_expose_other_names(qsdl_file: QsdlFileFixture, reference: str) -> None:
+    qsdl_file("dependency.qsdl", "base Hidden {}")
+    qsdl_file("models.qsdl", 'import "dependency.qsdl"\nbase Selected extends Hidden {}\nbase Sibling {}')
+    root = qsdl_file("main.qsdl", f'import {{ Selected }} from "models.qsdl"\nbase Root extends {reference} {{}}')
+    with pytest.raises(TextXSemanticError, match=reference) as error:
+        parse_schema(input_path=root)
+    assert Path(error.value.filename) == root
+    assert error.value.line == 2
+
+
+def test_named_import_headers_use_declaring_scope(qsdl_file: QsdlFileFixture) -> None:
+    qsdl_file(
+        "models.qsdl",
+        'scalar Token\ntype Selected { extend api { run(): String @path("run") @headers(X-Token: Token) } }',
+    )
+    root = qsdl_file("main.qsdl", 'import { Selected } from "models.qsdl"')
+    parse_schema(input_path=root)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_mixed_imports_keep_selected_dependencies(qsdl_file: QsdlFileFixture, reverse: bool) -> None:
+    qsdl_file(
+        "models.qsdl",
+        "base Parent { label: String }\n"
+        "base Hidden @force-generate {}\n"
+        "type Result {}\n"
+        "type FieldType {}\n"
+        'type Selected extends Parent { item: FieldType extend api { run(): Result @path("run") } }',
+    )
+    qsdl_file("bridge.qsdl", 'import { Selected } from "./models.qsdl"')
+    imports = ['import "bridge.qsdl"', 'import { Selected } from "models.qsdl"']
+    if reverse:
+        imports.reverse()
+    root = qsdl_file("main.qsdl", "\n".join(imports))
+    schema = parse_schema(input_path=root)
+    assert [item.name for item in xtx.get_children_of_object(schema)] == ["Result", "FieldType", "Selected"]
+    selected = xtx.get_children_of_object(schema)[-1]
+    assert selected.supertypes[0].name == "Parent"
+    assert "label" in {field.name for field in selected.effective_fields}
+    assert not xtx.get_children_of_base(schema)
+
+
+def test_conflicting_model_dependencies(qsdl_file: QsdlFileFixture) -> None:
+    qsdl_file("left.qsdl", "base Shared {} type Left extends Shared {}")
+    qsdl_file("right.qsdl", "base Shared {} type Right extends Shared {}")
+    root = qsdl_file("main.qsdl", 'import { Left } from "left.qsdl"\nimport { Right } from "right.qsdl"')
+    with pytest.raises(TextXSemanticError, match="must be unique"):
+        parse_schema(input_path=root)
+
+
+@pytest.mark.parametrize("select_child", [False, True])
+def test_dependency_only_type_has_no_routes(qsdl_file: QsdlFileFixture, select_child: bool) -> None:
+    qsdl_file(
+        "models.qsdl",
+        'type Child { extend api @generate("GET") { custom(): String @path("custom") } }\n'
+        "type Parent { children: [Child]! @composition }",
+    )
+    names = "Parent, Child" if select_child else "Parent"
+    root = qsdl_file("main.qsdl", f'import {{ {names} }} from "models.qsdl"')
+    schema = parse_schema(input_path=root)
+    child = next(obj for obj in xtx.get_children_of_object(schema) if obj.name == "Child")
+    assert "id" in {field.name for field in child.effective_fields}
+    if select_child:
+        assert child.api is not None
+        assert "custom" in {operation.name for operation in child.api.operations}
+        assert len(child.api.operations) > 1
+    else:
+        assert child.api is None
+
+
 class TestLogImport:
     """Tests for LOG-401 to LOG-403: Import & Composition."""
 

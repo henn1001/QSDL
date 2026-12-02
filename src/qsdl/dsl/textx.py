@@ -32,7 +32,6 @@ from qsdl.dsl.processors.import_processor import (
     AmbiguousReferenceError,
     CanonicalImportURI,
     ImportLoadError,
-    merge_imported_types,
 )
 from qsdl.dsl.processors.model_parser import retain_used_types
 from qsdl.dsl.processors.model_processor import model_post_processor, model_processor
@@ -186,7 +185,6 @@ def _process_schema(
         reporter.diagnostics.clear()
         reporter.error("input-load", str(exc), filename=getattr(exc, "filename", None) or input_path)
     else:
-        merge_imported_types(schema)
         model_post_processor(schema, metamodel)
         if not reporter.diagnostics:
             log.info("schema validation passed")

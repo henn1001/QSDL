@@ -20,7 +20,11 @@ ValueType:
 ;
 
 Import:
-    'import' importURI=STRING
+    'import' ('{' selectors+=ImportSelector[','] '}' 'from')? importURI=STRING
+;
+
+ImportSelector:
+    name=ID
 ;
 
 Scalar:

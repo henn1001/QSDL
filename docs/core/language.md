@@ -81,9 +81,18 @@ description.
 
 ```text
 import STRING
+import { Name, Other } from STRING
 ```
 
-Schemas can import other schema files.
+A whole-file import exposes the target file's visible declarations, honoring any named imports in that file.
+A named import exposes only the listed scalars, enums, bases, or types declared directly in the target.
+References, including typed `@headers`, use the visibility of the file that contains them. Dependencies of
+selected declarations do not become visible to the importer unless it imports them separately.
+
+For example, `import { OrderBookPriceLevelItem } from "orders.qsdl"` selects a base that a local model
+can reference without activating order routes. `import { Order } from "orders.qsdl"` selects a type,
+including its nested API and normal CRUD behavior. Types needed only by reference supply models and
+IDs but no routes. Neither named import selects standalone API blocks.
 
 Imports are **optional**. Use them to split a larger schema into multiple files (for example `common` types
 and feature-specific types).
@@ -92,7 +101,7 @@ An import statement references another `.qsdl` file via a string path.
 
 > Note
 >
-> Imported files are loaded automatically and treated as if their type definitions were part of the main
+> With whole-file imports, direct declarations are treated as if their type definitions were part of the main
 > schema. Import paths are resolved relative to the file that contains the import, normalized to canonical
 > absolute paths, and each physical file is merged only once. Distinct files with the same basename are
 > still separate imports.

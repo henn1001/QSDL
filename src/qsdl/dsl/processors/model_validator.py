@@ -15,6 +15,7 @@
 """Model validation"""
 
 import re
+from collections.abc import Iterable
 from urllib.parse import urlsplit, urlunsplit
 
 import textx.metamodel
@@ -62,7 +63,6 @@ def validate_declarations(schema: dsl.Schema, metamodel: textx.metamodel.TextXMe
     Raises:
         TextXSemanticError: Exception for logical errors.
     """
-    validate_server_url(schema, metamodel)
     validate_type_names(schema, metamodel)
     validate_namespaces(schema)
     validate_member_names(schema)
@@ -128,7 +128,6 @@ def validate_type_names(schema: dsl.Schema, metamodel: textx.metamodel.TextXMeta
     """Validate type and enum-value naming conventions."""
     _ = metamodel
 
-    names: set[str] = set()
     entities = [
         *xtx.get_children_of_scalar(schema),
         *xtx.get_children_of_enum(schema),
@@ -140,11 +139,6 @@ def validate_type_names(schema: dsl.Schema, metamodel: textx.metamodel.TextXMeta
     type_codes = {dsl.Scalar: "SYN-001", dsl.Enum: "SYN-002", dsl.Base: "SYN-003", dsl.Object: "SYN-004"}
     for entity in entities:
         _validate_name(entity, entity.name, "PascalCase", _PASCAL_CASE_NAME, type_codes[type(entity)])
-        if entity.name in names:
-            msg = "Names for scalars, enums, bases and objects must be unique."
-            reporter.error("SEM-101", msg, **get_location(entity))
-            reporter.ambiguous_types.add(entity.name)
-        names.add(entity.name)
 
         if isinstance(entity, dsl.Enum):
             for value in entity.values:
@@ -154,6 +148,20 @@ def validate_type_names(schema: dsl.Schema, metamodel: textx.metamodel.TextXMeta
                         "ALL_CAPS with optional underscore-separated words."
                     )
                     reporter.error("SYN-005", msg, **get_location(entity), invalid=entity)
+
+
+def validate_unique_types(
+    schema: dsl.Schema, entities: Iterable[dsl.Scalar | dsl.Enum | dsl.Base | dsl.Object]
+) -> None:
+    """Reject distinct declarations with the same name in one scope."""
+    names = set()
+    reporter = reporter_for(schema)
+    for entity in entities:
+        if entity.name in names:
+            msg = "Names for scalars, enums, bases and objects must be unique."
+            reporter.error("SEM-101", msg, **get_location(entity), invalid=entity)
+            reporter.ambiguous_types.add(entity.name)
+        names.add(entity.name)
 
 
 def validate_namespaces(schema: dsl.Schema) -> None:

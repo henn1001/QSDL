@@ -1,9 +1,10 @@
 import "./lib/common.qsdl"
 import "./lib/catalog.qsdl"
+import "./websocket.qsdl"
 
 title: "Multifile Import Smoke"
 version: "1.0"
-description: "Cross-file bases, enums, objects, and a nested duplicate import."
+description: "Whole-file and named imports, including a nested duplicate import."
 servers: ["https://example.test/api/"]
 
 type Store @namespace("Stores") {

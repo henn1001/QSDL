@@ -563,7 +563,10 @@ def generate_crud(schema: dsl.Schema) -> None:
     aggregations: dict[int, list[dsl.Field]] = {}
     compositions: dict[int, list[dsl.Field]] = {}
     uncertain_compositions: set[str] = set()
+    selected = schema._qsdl_selected
     for source in objects:
+        if id(source) not in selected:
+            continue
         if id(source) not in available:
             # A failed field set may still contain a declared composition. It cannot
             # provide a route, but its target cannot safely default to root CRUD.
@@ -584,7 +587,7 @@ def generate_crud(schema: dsl.Schema) -> None:
     # an empty API intentionally suppresses all automatic CRUD for that object.
     # Objects without an API, or with @generate, proceed to api_builder.
     for obj in objects:
-        if id(obj) not in available:
+        if id(obj) not in available or id(obj) not in selected:
             continue
         if obj.api and (
             obj.api.directives.is_invalid() or not (generate := obj.api.directive.generate) or not generate.value

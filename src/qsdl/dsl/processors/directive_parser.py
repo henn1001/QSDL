@@ -24,6 +24,7 @@ from qsdl import dsl
 from qsdl.dsl.diagnostics import reporter_for
 from qsdl.dsl.directives import CORE_SPECS, DIRECTIVE_NAME, HEADERS, ResponseHeader, _HeaderDeclaration
 from qsdl.dsl.models.directive import DirectiveOwner, DirectiveSpec, RawDirective
+from qsdl.dsl.processors.import_processor import visible_declarations
 
 
 @overload
@@ -180,17 +181,18 @@ def _value_types(schema: dsl.Schema) -> dict[str, dsl.Scalar | dsl.Enum | dsl.Ba
     # -> directive_parser import cycle during module initialization.
     import qsdl.dsl.textx as xtx
 
-    types = {
-        entity.name: entity
-        for entity in [
-            *xtx.get_children_of_scalar(schema),
-            *xtx.get_children_of_enum(schema),
-            *xtx.get_children_of_base(schema),
-            *xtx.get_children_of_object(schema),
-        ]
-    }
+    types = {entity.name: entity for entity in visible_declarations(schema)}
     types.update({name: entity for name, entity in xtx.type_builtins.items() if name not in types})
     return types
+
+
+def response_header_dependencies(operation: dsl.Operation) -> list[dsl.Scalar | dsl.Enum | dsl.Base | dsl.Object]:
+    """Find referenced header models before operation validation and completion."""
+    directive = operation.directives.get(HEADERS)
+    if directive is None:
+        return []
+    types = _value_types(get_model(operation))
+    return [types[header.type_name] for header in directive.value if header.type_name in types]
 
 
 def complete_response_headers(schema: dsl.Schema, operation: dsl.Operation) -> bool:
@@ -202,7 +204,7 @@ def complete_response_headers(schema: dsl.Schema, operation: dsl.Operation) -> b
     reporter = reporter_for(schema)
     if not reporter.namespace_complete:
         return False
-    value_types = _value_types(schema)
+    value_types = _value_types(get_model(operation))
     response_headers = []
     valid = True
     for declaration in cast(tuple[_HeaderDeclaration, ...], directive.value):

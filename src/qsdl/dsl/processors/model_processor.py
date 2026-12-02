@@ -19,6 +19,7 @@ from textx.metamodel import TextXMetaModel
 import qsdl.dsl.processors.model_parser as parser
 import qsdl.dsl.processors.model_validator as validator
 from qsdl import dsl, logger
+from qsdl.dsl.processors.import_processor import validate_and_assemble_imports
 
 log = logger.getLogger(__name__)
 
@@ -54,7 +55,8 @@ def model_post_processor(schema: dsl.Schema, metamodel: TextXMetaModel) -> None:
     # Order matters: each stage consumes the model prepared by earlier stages.
     # Resolve inheritance before field-dependent checks, and check reserved names
     # before adding synthetic IDs so those checks see only user declarations.
-    validator.validate_declarations(schema, metamodel)
+    validator.validate_server_url(schema, metamodel)
+    validate_and_assemble_imports(schema, metamodel)
     parser.resolve_fields(schema)
     validator.validate_reserved_words(schema)
     validator.validate_arguments(schema, metamodel)

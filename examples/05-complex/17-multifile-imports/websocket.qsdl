@@ -1,0 +1,9 @@
+import "./lib/common.qsdl"
+import { OrderBookPriceLevelItem } from "./lib/order_edx.qsdl"
+
+title: "Order Book Feed"
+version: "1.0"
+
+base OrderBookUpdate @force-generate {
+    asks: [OrderBookPriceLevelItem]!
+}

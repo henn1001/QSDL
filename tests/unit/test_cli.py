@@ -282,6 +282,26 @@ class TestGenerate:
         assert "--write-version" in result.output
 
 
+@pytest.mark.parametrize(
+    ("selector", "diagnostic"),
+    [("Left", None), ("Missing", "not declared"), ("Left, Right", "error [SEM-105]")],
+)
+def test_named_import_validation_matches_generation(tmp_path: Path, selector: str, diagnostic: str | None) -> None:
+    (tmp_path / "models.qsdl").write_text(
+        'type Left { extend api @namespace("shared") { first: String @path("same") } }\n'
+        'type Right { extend api @namespace("shared") { second: String @path("same") } }\n',
+        encoding="utf-8",
+    )
+    root = tmp_path / "main.qsdl"
+    root.write_text(f'import {{ {selector} }} from "models.qsdl"', encoding="utf-8")
+    validate = runner.invoke(app, ["validate", "-i", str(root)])
+    generate = runner.invoke(app, ["generate", "openapi", "-i", str(root), "-o", str(tmp_path / "out")])
+    assert validate.exit_code == generate.exit_code == int(diagnostic is not None), (validate.output, generate.output)
+    if diagnostic is not None:
+        assert validate.stderr == generate.stderr
+        assert diagnostic in validate.stderr
+
+
 class TestValidate:
     def test_accepts_relative_imports_without_loading_generators_or_writing(self, tmp_path: Path) -> None:
         imports = tmp_path / "lib"
