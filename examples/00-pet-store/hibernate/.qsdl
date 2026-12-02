@@ -5,4 +5,4 @@ ignore:
 - src/main/java/app/api/media/web/PetMediaController.java
 - src/main/java/app/api/order/web/OrderPlacementController.java
 - src/test/java/app/api/order/web/OrderPlacementControllerTest.java
-version: 6.8.1.dev1+g3d9d05842
+version: 6.8.1.dev2+gc13f937fd.d20261202

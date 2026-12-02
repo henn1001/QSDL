@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.TestConfiguration;
@@ -63,7 +64,7 @@ class TagControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/pets/1/tags"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -82,7 +83,8 @@ class TagControllerTest {
 
         // When
         mockMvc.perform(post(basePath + "/pets/1/tags/1/add"))
-                .andExpect(status().isOk());
+                .andExpect(status().is(204))
+                .andExpect(content().string(""));
 
         // Then
 
@@ -95,7 +97,8 @@ class TagControllerTest {
 
         // When
         mockMvc.perform(post(basePath + "/pets/1/tags/1/remove"))
-                .andExpect(status().isOk());
+                .andExpect(status().is(204))
+                .andExpect(content().string(""));
 
         // Then
 
@@ -114,7 +117,7 @@ class TagControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/tags"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -140,7 +143,7 @@ class TagControllerTest {
         String response = mockMvc.perform(post(basePath + "/tags")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
+                .andExpect(status().is(201))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -188,7 +191,7 @@ class TagControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/tags/1"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -217,7 +220,7 @@ class TagControllerTest {
         String response = mockMvc.perform(patch(basePath + "/tags/1")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaTypeExtension.APPLICATION_MERGE_PATCH))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -261,7 +264,8 @@ class TagControllerTest {
 
         // When
         mockMvc.perform(delete(basePath + "/tags/1"))
-                .andExpect(status().isOk());
+                .andExpect(status().is(204))
+                .andExpect(content().string(""));
 
         // Then
 

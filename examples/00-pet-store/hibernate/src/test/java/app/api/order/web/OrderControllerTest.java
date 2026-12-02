@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.TestConfiguration;
@@ -63,7 +64,7 @@ class OrderControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/orders"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -86,7 +87,7 @@ class OrderControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/orders/1"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();

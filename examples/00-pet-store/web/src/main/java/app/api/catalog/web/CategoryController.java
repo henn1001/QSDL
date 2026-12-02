@@ -39,19 +39,19 @@ public class CategoryController extends BaseController implements CategoryApi {
     @Override
     public ResponseEntity<CursorPage<Category>> getCategorys(CursorPageable pageable) {
         CursorPage<Category> response = categoryService.getCategorys(pageable);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Category> createCategory(CategoryRequest request) {
         Category response = categoryService.createCategory(request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(201).body(response);
     }
 
     @Override
     public ResponseEntity<Category> getCategory(Long id) {
         Category response = categoryService.getCategory(id);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
@@ -62,12 +62,12 @@ public class CategoryController extends BaseController implements CategoryApi {
 
         Validator.validate(request);
         Category response = categoryService.updateCategory(id, request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Void> deleteCategory(Long id) {
         categoryService.deleteCategory(id);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status(204).build();
     }
 }

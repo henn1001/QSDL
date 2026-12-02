@@ -46,19 +46,19 @@ public class PetController extends BaseController implements PetApi {
     @Override
     public ResponseEntity<CursorPage<Pet>> getPets(GetPetsFilter filter, CursorPageable pageable) {
         CursorPage<Pet> response = petService.getPets(filter, pageable);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Pet> createPet(PetRequest request) {
         Pet response = petService.createPet(request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(201).body(response);
     }
 
     @Override
     public ResponseEntity<Pet> getPet(Long id) {
         Pet response = petService.getPet(id);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
@@ -69,12 +69,12 @@ public class PetController extends BaseController implements PetApi {
 
         Validator.validate(request);
         Pet response = petService.updatePet(id, request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Void> deletePet(Long id) {
         petService.deletePet(id);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status(204).build();
     }
 }

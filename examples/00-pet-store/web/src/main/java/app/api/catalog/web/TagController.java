@@ -39,37 +39,37 @@ public class TagController extends BaseController implements TagApi {
     @Override
     public ResponseEntity<CursorPage<Tag>> getTagsForPet(Long petId, CursorPageable pageable) {
         CursorPage<Tag> response = tagService.getTagsForPet(petId, pageable);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Void> addTagToPet(Long petId, Long id) {
         tagService.addTagToPet(petId, id);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status(204).build();
     }
 
     @Override
     public ResponseEntity<Void> removeTagFromPet(Long petId, Long id) {
         tagService.removeTagFromPet(petId, id);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status(204).build();
     }
 
     @Override
     public ResponseEntity<CursorPage<Tag>> getTags(CursorPageable pageable) {
         CursorPage<Tag> response = tagService.getTags(pageable);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Tag> createTag(TagRequest request) {
         Tag response = tagService.createTag(request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(201).body(response);
     }
 
     @Override
     public ResponseEntity<Tag> getTag(Long id) {
         Tag response = tagService.getTag(id);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
@@ -80,12 +80,12 @@ public class TagController extends BaseController implements TagApi {
 
         Validator.validate(request);
         Tag response = tagService.updateTag(id, request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Void> deleteTag(Long id) {
         tagService.deleteTag(id);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status(204).build();
     }
 }

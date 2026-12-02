@@ -39,19 +39,19 @@ public class OrderItemController extends BaseController implements OrderItemApi 
     @Override
     public ResponseEntity<CursorPage<OrderItem>> getOrderitems(Long orderId, CursorPageable pageable) {
         CursorPage<OrderItem> response = orderitemService.getOrderitems(orderId, pageable);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<OrderItem> createOrderitem(Long orderId, OrderItemRequest request) {
         OrderItem response = orderitemService.createOrderitem(orderId, request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(201).body(response);
     }
 
     @Override
     public ResponseEntity<OrderItem> getOrderitem(Long orderId, Long id) {
         OrderItem response = orderitemService.getOrderitem(orderId, id);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
@@ -62,12 +62,12 @@ public class OrderItemController extends BaseController implements OrderItemApi 
 
         Validator.validate(request);
         OrderItem response = orderitemService.updateOrderitem(orderId, id, request);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Void> deleteOrderitem(Long orderId, Long id) {
         orderitemService.deleteOrderitem(orderId, id);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.status(204).build();
     }
 }

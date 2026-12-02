@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.TestConfiguration;
@@ -63,7 +64,7 @@ class OrderItemControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/orders/1/orderitems"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -89,7 +90,7 @@ class OrderItemControllerTest {
         String response = mockMvc.perform(post(basePath + "/orders/1/orderitems")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
+                .andExpect(status().is(201))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -137,7 +138,7 @@ class OrderItemControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/orders/1/orderitems/1"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -166,7 +167,7 @@ class OrderItemControllerTest {
         String response = mockMvc.perform(patch(basePath + "/orders/1/orderitems/1")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaTypeExtension.APPLICATION_MERGE_PATCH))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -210,7 +211,8 @@ class OrderItemControllerTest {
 
         // When
         mockMvc.perform(delete(basePath + "/orders/1/orderitems/1"))
-                .andExpect(status().isOk());
+                .andExpect(status().is(204))
+                .andExpect(content().string(""));
 
         // Then
 

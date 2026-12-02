@@ -38,12 +38,12 @@ public class OrderController extends BaseController implements OrderApi {
     @Override
     public ResponseEntity<CursorPage<Order>> getOrders(CursorPageable pageable) {
         CursorPage<Order> response = orderService.getOrders(pageable);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 
     @Override
     public ResponseEntity<Order> getOrder(Long id) {
         Order response = orderService.getOrder(id);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.status(200).body(response);
     }
 }

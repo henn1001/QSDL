@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.TestConfiguration;
@@ -63,7 +64,7 @@ class PetControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/pets"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -89,7 +90,7 @@ class PetControllerTest {
         String response = mockMvc.perform(post(basePath + "/pets")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
+                .andExpect(status().is(201))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -137,7 +138,7 @@ class PetControllerTest {
 
         // When
         String response = mockMvc.perform(get(basePath + "/pets/1"))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -166,7 +167,7 @@ class PetControllerTest {
         String response = mockMvc.perform(patch(basePath + "/pets/1")
                         .content(JsonUtil.toString(requestDto))
                         .contentType(MediaTypeExtension.APPLICATION_MERGE_PATCH))
-                .andExpect(status().isOk())
+                .andExpect(status().is(200))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -210,7 +211,8 @@ class PetControllerTest {
 
         // When
         mockMvc.perform(delete(basePath + "/pets/1"))
-                .andExpect(status().isOk());
+                .andExpect(status().is(204))
+                .andExpect(content().string(""));
 
         // Then
 

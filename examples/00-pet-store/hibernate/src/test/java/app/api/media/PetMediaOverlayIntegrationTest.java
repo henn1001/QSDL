@@ -113,7 +113,7 @@ class PetMediaOverlayIntegrationTest {
                 .param("media_id", String.valueOf(media.id()));
         mockMvc.perform(download).andExpect(status().isOk()).andExpect(content().bytes(payload));
 
-        mockMvc.perform(delete("/api/v1/pets/{id}", pet.id())).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/pets/{id}", pet.id())).andExpect(status().isNoContent());
 
         mockMvc.perform(download).andExpect(status().isNotFound());
         assertThat(petMediaRepository.existsById(media.id())).isTrue();
