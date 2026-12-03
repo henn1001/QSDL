@@ -169,7 +169,7 @@ def imports_for_template(
             *(
                 [
                     f"import {api_class.model.package.mapper}.{api_class.model.name}Mapper;",
-                    f"import {api_class.package.service}.{api_class.name}Service;",
+                    f"import {api_class.package.service}.{api_class.model.name}Service;",
                 ]
                 if api_class and api_class.source.has_generated
                 else []

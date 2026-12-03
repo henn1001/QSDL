@@ -227,6 +227,23 @@ class TestSpringPackaging:
         )
 
 
+def test_controller_rename_keeps_model_service_and_repository() -> None:
+    schema = """\
+        type Pet @namespace("catalog") {
+            name: String!
+            extend api @generate("CREATE") @spring-controller("CatalogHandler") {}
+        }
+    """
+    files = SpringTestUtils.generate(schema)
+    root = "src/main/java/app/api/catalog"
+    controller = SpringTestUtils.read_file(files, f"{root}/web/CatalogHandlerController.java")
+    interface = SpringTestUtils.read_file(files, f"{root}/web/CatalogHandlerApi.java")
+    service = SpringTestUtils.read_file(files, f"{root}/PetService.java")
+    SpringTestUtils.assert_contains(controller, "implements CatalogHandlerApi", "PetService petService")
+    SpringTestUtils.assert_contains(interface, "interface CatalogHandlerApi")
+    SpringTestUtils.assert_contains(service, "class PetService", "PetRepository petRepository")
+
+
 def test_package_example_artifact_parity_under_reordering() -> None:
     example = Path(__file__).resolve().parents[4] / "examples/04-apis/16-package-and-controller-directives/schema.qsdl"
     raw = example.read_text(encoding="utf-8")

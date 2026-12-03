@@ -62,7 +62,7 @@ def plan_artifacts(
         yield java_artifact("api/Api", api.package.api, f"{api.name}Api", **bindings)
         yield java_artifact("api/Controller", api.package.controller, f"{api.name}Controller", **bindings)
         if api.model and api.source.has_generated:
-            yield java_artifact("service/Service", api.package.service, f"{api.name}Service", **bindings)
+            yield java_artifact("service/Service", api.package.service, f"{api.model.name}Service", **bindings)
             yield java_artifact(
                 "api/DControllerTest", api.package.controller, f"{api.name}ControllerTest", test=True, **bindings
             )

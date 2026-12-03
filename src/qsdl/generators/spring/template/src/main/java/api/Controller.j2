@@ -12,8 +12,8 @@ package {{api.package.controller}};
 public class {{api.name}}Controller extends BaseController implements {{api.name}}Api {
 {% if api.source.has_generated %}
 
-    final {{api.name}}Service {{api.name|lower}}Service;
-    final {{api.name}}Mapper {{api.name|lower}}Mapper;
+    final {{model.name}}Service {{model.name|lower}}Service;
+    final {{model.name}}Mapper {{model.name|lower}}Mapper;
 {% endif %}
 {% for operation in api.operations %}
 
@@ -22,16 +22,16 @@ public class {{api.name}}Controller extends BaseController implements {{api.name
     {% if operation.source.is_generated and operation.source.value %}
         {% if operation.method in ["post"] %}
         {% elif operation.method == "patch" %}
-        {{operation.response_type}} current = {{api.name|lower}}Service.{{operation.patch_read_name}}({{macro.paramsCallServiceGetter(operation)}});
-        {{operation.body_parameters[0].type}} target = {{api.name|lower}}Mapper.toRequest(current);
+        {{operation.response_type}} current = {{model.name|lower}}Service.{{operation.patch_read_name}}({{macro.paramsCallServiceGetter(operation)}});
+        {{operation.body_parameters[0].type}} target = {{model.name|lower}}Mapper.toRequest(current);
         {{operation.body_parameters[0].type}} request = JsonMergePatchUtil.apply(patch, target);
 
         Validator.validate(request);
         {% endif %}
-        {{operation.response_type}} response = {{api.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
+        {{operation.response_type}} response = {{model.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
         return ResponseEntity.status({{operation.source.directive.status.value}}).body(response);
     {% elif operation.source.is_generated %}
-        {{api.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
+        {{model.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
         return ResponseEntity.status({{operation.source.directive.status.value}}).build();
     {% else %}
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();

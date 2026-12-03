@@ -51,7 +51,7 @@ class Hibernate:
             java_artifact(
                 "service/ServiceTest",
                 api.package.service,
-                f"{api.name}ServiceTest",
+                f"{api.model.name}ServiceTest",
                 test=True,
                 api=api,
                 model=api.model,

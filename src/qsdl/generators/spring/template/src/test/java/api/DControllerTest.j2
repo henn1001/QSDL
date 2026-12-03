@@ -7,9 +7,9 @@ package {{api.package.controller}};
 
 {{ util.macro_imports(self._TemplateReference__context.name, api) }}
 
-@WebMvcTest({{model.name}}Controller.class)
+@WebMvcTest({{api.name}}Controller.class)
 @Import(TestConfiguration.class)
-class {{model.name}}ControllerTest {
+class {{api.name}}ControllerTest {
 
     @MockitoBean
     {{model.name}}Service service;

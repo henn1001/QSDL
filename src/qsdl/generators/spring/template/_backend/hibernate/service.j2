@@ -6,9 +6,9 @@
     final {{parent.model.name}}Repository {{parent.model.name|lower}}Repository;
 
 {% endfor %}
-    final {{api.name}}Repository {{api.name|lower}}Repository;
+    final {{model.name}}Repository {{model.name|lower}}Repository;
 
-    final {{api.name}}Mapper {{api.name|lower}}Mapper;
+    final {{model.name}}Mapper {{model.name|lower}}Mapper;
 {% endif %}{% endmacro %}
 
 {% macro helpers() %}
