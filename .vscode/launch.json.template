@@ -12,7 +12,10 @@
         "-i",
         "examples/00-pet-store/domain/pet-store.qsdl",
         "-o",
-        "examples/00-pet-store"
+        "examples/00-pet-store/hibernate",
+        "-S",
+        "artifact_id=pet-store-hibernate",
+        "--prune-orphans"
       ],
       "justMyCode": false,
       "console": "integratedTerminal"
@@ -28,7 +31,7 @@
         "-i",
         "examples/00-pet-store/domain/pet-store.qsdl",
         "-o",
-        "examples/00-pet-store-openapi"
+        "examples/00-pet-store/src/main/resources"
       ],
       "justMyCode": false,
       "console": "integratedTerminal"
@@ -44,7 +47,7 @@
         "-i",
         "examples/00-pet-store/domain/pet-store.qsdl",
         "-o",
-        "examples/00-pet-store-plantuml"
+        "examples/"
       ],
       "justMyCode": false,
       "console": "integratedTerminal"
