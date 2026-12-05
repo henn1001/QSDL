@@ -2,7 +2,18 @@ from pathlib import PurePosixPath
 
 import pytest
 
-from qsdl.artifacts import GeneratedFile, GeneratedFiles
+from qsdl.artifacts import GeneratedFile, GeneratedFiles, OrphanPolicy
+
+
+def test_optional_orphan_policy_does_not_change_paths() -> None:
+    artifact = GeneratedFile(PurePosixPath("example.java"), "content")
+    without_policy = GeneratedFiles([artifact])
+    policy = OrphanPolicy(suffixes=(".java",), headers=("/* generated */",))
+    with_policy = GeneratedFiles([artifact], orphan_policy=policy)
+
+    assert without_policy.orphan_policy is None
+    assert with_policy.orphan_policy == policy
+    assert with_policy.paths() == without_policy.paths() == (artifact.path,)
 
 
 @pytest.mark.parametrize(

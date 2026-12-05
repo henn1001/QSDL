@@ -16,12 +16,13 @@
 
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from stat import S_ISREG
 
 import pathspec
 import yaml
 
 from qsdl import __version__, logger
-from qsdl.artifacts import GeneratedFiles
+from qsdl.artifacts import GeneratedFiles, OrphanPolicy
 
 log = logger.getLogger(__name__)
 
@@ -59,10 +60,14 @@ class DirectoryWriter:
         self.root = Path(root)
         self.context_path = Path(context_path) if context_path is not None else self.root
 
-    def write(self, files: GeneratedFiles) -> WriteReport:
-        """Write artifacts while applying the destination's ignore policy."""
+    def write(self, files: GeneratedFiles, *, prune_orphans: bool = False) -> WriteReport:
+        """Write non-ignored artifacts, then optionally remove marked orphans."""
         if not isinstance(files, GeneratedFiles):
             raise TypeError(f"can only write GeneratedFiles, got {files!r}")
+        orphan_policy = files.orphan_policy if prune_orphans else None
+        if prune_orphans and orphan_policy is None:
+            raise ValueError("orphan pruning is unsupported: generator has no cleanup policy")
+        current_paths = set(files.paths()) if prune_orphans else set()
 
         resolved_root = self.root.resolve()
         context = self.context_path.resolve()
@@ -105,11 +110,42 @@ class DirectoryWriter:
                 destination.write_bytes(artifact.content)
             written.append(path)
 
+        if orphan_policy is not None:
+            self._prune_orphans(resolved_root, current_paths, orphan_policy)
+
         if context == resolved_root and not config_exists and files.default_ignore:
             config["ignore"] = list(files.default_ignore)
         config["version"] = __version__
         config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
         return WriteReport(tuple(written), tuple(skipped))
+
+    @staticmethod
+    def _prune_orphans(root: Path, current_paths: set[PurePosixPath], policy: OrphanPolicy) -> None:
+        headers = tuple(header.encode("utf-8") for header in policy.headers if header)
+        if not headers:
+            return
+        # Read at most enough bytes for the longest header with CRLF line endings.
+        read_limit = max(len(header.replace(b"\n", b"\r\n")) for header in headers) + 2
+
+        def raise_walk_error(error: OSError) -> None:
+            raise error
+
+        for directory, _, names in root.walk(on_error=raise_walk_error, follow_symlinks=False):
+            for name in names:
+                candidate = directory / name
+                if candidate.suffix not in policy.suffixes or candidate.relative_to(root) in current_paths:
+                    continue
+                if not S_ISREG(candidate.lstat().st_mode):
+                    continue
+                with candidate.open("rb") as stream:
+                    prefix = stream.read(read_limit).replace(b"\r\n", b"\n")
+                if not any(prefix == header or prefix.startswith(header + b"\n") for header in headers):
+                    continue
+                try:
+                    candidate.unlink()
+                except OSError as error:
+                    raise OSError(f"failed to prune orphan {candidate}: {error}") from error
+                log.info("pruned orphan: %s", candidate)
 
     @staticmethod
     def _require_below_root(

@@ -76,6 +76,9 @@ def generate_cmd(
     config: ConfigOpt = None,
     set_: SetOpt = None,
     context_path: Annotated[Path | None, typer.Option("--context", help="Directory containing .qsdl.")] = None,
+    prune_orphans: Annotated[
+        bool, typer.Option("--prune-orphans", help="Remove obsolete generated Java files (Spring only).")
+    ] = False,
 ) -> None:
     """Generate output for GENERATOR from a schema."""
     from qsdl import plugins
@@ -91,6 +94,7 @@ def generate_cmd(
             config_path=config,
             config=overrides,
             context_path=context_path,
+            prune_orphans=prune_orphans,
         )
     except SchemaValidationError as error:
         _report_diagnostics(error.diagnostics, input_path)

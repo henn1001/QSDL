@@ -142,8 +142,9 @@ def generate(
     config_path: Path | str | list[Path | str] | tuple[Path | str, ...] | None = None,
     config: Mapping[str, object] | None = None,
     context_path: Path | None = None,
+    prune_orphans: bool = False,
 ) -> None:
-    """Materialize generator output using the selected context's metadata."""
+    """Materialize generator output in context, optionally pruning marked orphans."""
     if generator_name is None:
         raise QsdlException("a generator is required")
 
@@ -157,5 +158,5 @@ def generate(
 
     log.info("calling generator")
     files = _invoke(prepared, output_path)
-    DirectoryWriter(output_path, context_path=context_path).write(files)
+    DirectoryWriter(output_path, context_path=context_path).write(files, prune_orphans=prune_orphans)
     log.info("all done!")

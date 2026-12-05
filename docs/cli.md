@@ -117,6 +117,7 @@ Options:
   -o, --output PATH           Output folder. Default: 'srcgen/' next to the input file.
   -c, --config PATH           JSON config file. Repeatable; later files win.
   -S, --set KEY=VALUE         Override one config field. Repeatable; wins over files.
+  --prune-orphans             Remove obsolete generated Java files (Spring only).
   --help                      Show this message and exit.
 
 qsdl validate -i INPUT
@@ -137,6 +138,8 @@ qsdl list
 **`-c, --config PATH`** — Path to a JSON configuration file with generator-specific options. Repeatable; later files override earlier ones. See [Configuration](#configuration) for details.
 
 **`-S, --set KEY=VALUE`** — Override a single config field. Repeatable; overrides everything from `-c` files. Values are coerced to the field's declared type.
+
+**`--prune-orphans`** — Remove obsolete generated Java files after a successful Spring write. Off by default; this is a per-run flag, not a `--set` value. Generators without a cleanup policy reject it before writing output or updating `.qsdl`.
 
 **`qsdl config show GENERATOR`** — Print the default JSON configuration. Enums are printed using their JSON values.
 
@@ -195,6 +198,14 @@ When you provide a schema file with imports, QSDL resolves all imports automatic
 By default, QSDL **overwrites** existing output files on regeneration. This is intentional—it ensures your generated code stays synchronized with your schema.
 
 However, you may want to **protect certain files** from being overwritten after you've added custom code to them.
+
+### Pruning obsolete Spring files
+
+```bash
+qsdl generate spring -i schema.qsdl -o app --prune-orphans
+```
+
+QSDL removes only obsolete `.java` files under the selected output directory that start with the [current Spring ownership header](./generators/spring/README.md#regeneration-and-orphan-cleanup). Ignore patterns protect current artifacts from overwrites, but do not protect retired marked Java files from pruning.
 
 ### Output configuration
 

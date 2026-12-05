@@ -63,13 +63,26 @@ class GeneratedFile:
         object.__setattr__(self, "content", _file_content(self.content))
 
 
+@dataclass(frozen=True, slots=True)
+class OrphanPolicy:
+    """Identify generated files by suffix and exact leading header block."""
+
+    suffixes: tuple[str, ...]
+    headers: tuple[str, ...]
+
+
 class GeneratedFiles:
     """A mutable, deterministically ordered collection of generated files."""
 
     def __init__(
-        self, files: Iterable[GeneratedFile] | None = None, *, default_ignore: tuple[str, ...] = ()
+        self,
+        files: Iterable[GeneratedFile] | None = None,
+        *,
+        default_ignore: tuple[str, ...] = (),
+        orphan_policy: OrphanPolicy | None = None,
     ) -> None:
         self.default_ignore = default_ignore
+        self.orphan_policy = orphan_policy
         self._files: dict[PurePosixPath, GeneratedFile] = {}
         if files is not None:
             for artifact in files:
