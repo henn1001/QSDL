@@ -1,9 +1,9 @@
 {% import backend_templates ~ "/service.j2" as backend with context %}
 {% import '_macro/Parameter.j2' as macro with context %}
 {% import '_macro/Util.j2' as util with context %}
-package {{api.package.service}};
+package {{service.package.service}};
 
-{{ util.macro_imports(self._TemplateReference__context.name, api) }}
+{{ util.macro_imports(self._TemplateReference__context.name, service) }}
 
 @Slf4j
 @Service
@@ -12,7 +12,7 @@ public class {{model.name}}Service {
 
 {% print backend.fields() %}
 {% print backend.helpers() %}
-{% for operation in api.service_operations %}
+{% for operation in service.operations + service.internal_reads %}
 
 {% print backend.annotation(operation) %}
     public {{operation.response_type}} {{operation.name}}({{macro.paramsService(operation)}}) throws AppException {

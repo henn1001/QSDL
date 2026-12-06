@@ -28,11 +28,11 @@ class NoPersistence:
         pass
 
     @staticmethod
-    def imports(template: str, api: spring.ApiClass | None, model: spring.ModelClass | None) -> list[str]:
+    def imports(template: str, model: spring.ModelClass | None) -> list[str]:
         return []
 
     @staticmethod
-    def api_files(api: spring.ApiClass) -> list[TemplateArtifact]:
+    def service_files(service: spring.ServiceClass) -> list[TemplateArtifact]:
         return []
 
     @staticmethod

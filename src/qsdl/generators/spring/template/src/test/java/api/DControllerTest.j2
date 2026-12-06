@@ -8,9 +8,11 @@ package {{api.package.controller}};
 @Import(TestConfiguration.class)
 class {{api.name}}ControllerTest {
 
+{% for service in api.services %}
     @MockitoBean
-    {{model.name}}Service service;
+    {{service.model.name}}Service {{service.model.name|lower}}Service;
 
+{% endfor %}
     @Value("{{basePath}}")
     String basePath;
 
@@ -18,7 +20,9 @@ class {{api.name}}ControllerTest {
     MockMvc mockMvc;
 
     static {{id_type}} one = {{ "1L" if id_type == "Long" else '"1"' }};
-{% for operation in api.operations if operation.source.is_generated %}
+{% for operation in api.operations if operation.service %}
+    {% set model = operation.service.model %}
+    {% set service_mock = model.name|lower + "Service" %}
 
     {% if operation.method == "get" and operation.source.directive.is_pageable %}
     {# 
@@ -32,7 +36,7 @@ class {{api.name}}ControllerTest {
 
         CursorPage<{{model.name}}> ret = new CursorPage<{{model.name}}>(Arrays.asList(responseDto), null, null);
 
-        when(service.{{operation.source.name}}({{macro.paramsCallServiceMocked(operation)}}))
+        when({{service_mock}}.{{operation.source.name}}({{macro.paramsCallServiceMocked(operation)}}))
                 .thenReturn(ret);
 
         // When
@@ -76,7 +80,7 @@ class {{api.name}}ControllerTest {
         {{model.name}}Request requestDto = TestUtils.getRandom({{model.name}}Request.class);
         {{model.name}} responseDto = TestUtils.getRandom({{model.name}}.class);
 
-        when(service.{{operation.source.name}}({{macro.paramsCallServiceMocked(operation)}}))
+        when({{service_mock}}.{{operation.source.name}}({{macro.paramsCallServiceMocked(operation)}}))
                 .thenReturn(responseDto);
 
         // When
@@ -101,7 +105,7 @@ class {{api.name}}ControllerTest {
         // Given
         {{model.name}} responseDto = TestUtils.getRandom({{model.name}}.class);
 
-        when(service.{{operation.source.name}}({{macro.paramsCallServiceMocked(operation)}}))
+        when({{service_mock}}.{{operation.source.name}}({{macro.paramsCallServiceMocked(operation)}}))
                 .thenReturn(responseDto);
 
         // When
@@ -129,7 +133,7 @@ class {{api.name}}ControllerTest {
         // Given
         {{model.name}} responseDto = TestUtils.getRandom({{model.name}}.class);
 
-        when(service.{{operation.source.name}}({{ "eq(one), eq(one)" if operation.parent else "eq(one)" }}))
+        when({{service_mock}}.{{operation.source.name}}({{ "eq(one), eq(one)" if operation.parent else "eq(one)" }}))
                 .thenReturn(responseDto);
 
         // When
@@ -156,10 +160,10 @@ class {{api.name}}ControllerTest {
         {{model.name}}Request requestDto = TestUtils.getRandom({{model.name}}Request.class);
         {{model.name}} responseDto = TestUtils.getRandom({{model.name}}.class);
 
-        when(service.{{operation.patch_read_name}}({{ "eq(one), eq(one)" if operation.parent else "eq(one)" }}))
+        when({{service_mock}}.{{operation.patch_read_name}}({{ "eq(one), eq(one)" if operation.parent else "eq(one)" }}))
                 .thenReturn(responseDto);
 
-        when(service.{{operation.source.name}}({{ "eq(one), eq(one), any()" if operation.parent else "eq(one), any()" }}))
+        when({{service_mock}}.{{operation.source.name}}({{ "eq(one), eq(one), any()" if operation.parent else "eq(one), any()" }}))
                 .thenReturn(responseDto);
 
         // When
@@ -184,7 +188,7 @@ class {{api.name}}ControllerTest {
         // Given
         {{model.name}} responseDto = TestUtils.getRandom({{model.name}}.class);
 
-        when(service.{{operation.source.name}}({{ "eq(one), eq(one), any()" if operation.parent else "eq(one), any()" }}))
+        when({{service_mock}}.{{operation.source.name}}({{ "eq(one), eq(one), any()" if operation.parent else "eq(one), any()" }}))
                 .thenReturn(responseDto);
 
         // When

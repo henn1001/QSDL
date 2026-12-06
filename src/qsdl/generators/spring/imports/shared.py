@@ -26,7 +26,7 @@ def get_enum_package(enum_name: str) -> str:
     return enum.package.enum if enum else util.Store.package.enum
 
 
-def _get_operation_type_imports(api_class: spring.ApiClass | None) -> list[str]:
+def _get_operation_type_imports(api_class: spring.ApiClass | spring.ServiceClass | None) -> list[str]:
     """Collect imports for types used in operation responses and body parameters."""
     if not api_class:
         return []
@@ -50,7 +50,7 @@ def _get_operation_type_imports(api_class: spring.ApiClass | None) -> list[str]:
     return list(imports)
 
 
-def _get_filter_imports(api_class: spring.ApiClass | None) -> list[str]:
+def _get_filter_imports(api_class: spring.ApiClass | spring.ServiceClass | None) -> list[str]:
     if not api_class:
         return []
 
@@ -65,7 +65,7 @@ def _get_filter_imports(api_class: spring.ApiClass | None) -> list[str]:
     return list(imports)
 
 
-def _get_request_dto_imports(api_class: spring.ApiClass | None) -> list[str]:
+def _get_request_dto_imports(api_class: spring.ApiClass | spring.ServiceClass | None) -> list[str]:
     """Collect imports for request-body DTOs generated from inline write-operation parameters."""
     if not api_class:
         return []
@@ -139,8 +139,12 @@ def _get_mapper_imports(model_class: spring.ModelClass | None) -> list[str]:
 
 
 def imports_for_template(
-    template_name: str, api_class: spring.ApiClass | None, model_class: spring.ModelClass | None
+    template_name: str, api_class: spring.ApiClass | spring.ServiceClass | None, model_class: spring.ModelClass | None
 ) -> list[str | None]:
+    controller = api_class if isinstance(api_class, spring.ApiClass) else None
+    services = controller.services if controller else []
+    service_imports = [f"import {service.package.service}.{service.model.name}Service;" for service in services]
+
     import_sets = {
         "Api.j2": [
             f"import {util.Store.package.model}.CursorPage;",
@@ -165,15 +169,9 @@ def imports_for_template(
             "import tools.jackson.databind.node.ObjectNode;",
         ],
         "Controller.j2": [
-            f"import {api_class.package.api}.{api_class.name}Api;" if api_class else None,
-            *(
-                [
-                    f"import {api_class.model.package.mapper}.{api_class.model.name}Mapper;",
-                    f"import {api_class.package.service}.{api_class.model.name}Service;",
-                ]
-                if api_class and api_class.source.has_generated
-                else []
-            ),
+            f"import {controller.package.api}.{controller.name}Api;" if controller else None,
+            *service_imports,
+            *(f"import {service.model.package.mapper}.{service.model.name}Mapper;" for service in services),
             f"import {util.Store.package.shared_controller}.BaseController;",
             f"import {util.Store.package.util}.JsonMergePatchUtil;",
             f"import {util.Store.package.util}.Validator;",
@@ -263,9 +261,12 @@ def imports_for_template(
             f"import {util.Store.package.util}.JsonUtil;",
             f"import {util.Store.package.model}.AppError;",
             f"import {util.Store.package.model}.CursorPage;",
-            f"import {model_class.package.domain}.{model_class.name}Request;" if model_class else None,
-            f"import {model_class.package.domain}.{model_class.name};" if model_class else None,
-            f"import {api_class.package.service}.{model_class.name}Service;" if api_class and model_class else None,
+            *service_imports,
+            *(
+                f"import {service.model.package.domain}.{service.model.name}{suffix};"
+                for service in services
+                for suffix in ("", "Request")
+            ),
             "import static org.junit.jupiter.api.Assertions.assertEquals;",
             "import static org.mockito.ArgumentMatchers.any;",
             "import static org.mockito.ArgumentMatchers.eq;",

@@ -2,6 +2,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.e2e import assert_mvn, wrapper_generate
 
@@ -77,4 +78,43 @@ def test_update_only(tmp_path: Path, database: str) -> None:
                 '''),
             encoding="utf-8",
         )
+    assert_mvn(project)
+
+
+@pytest.mark.integration
+def test_shared_controller_update_only_without_database(tmp_path: Path) -> None:
+    project = wrapper_generate(
+        """
+        type Pet @namespace("catalog") {
+          name: String!
+          extend api @generate("CREATE", "GET") {}
+        }
+        type Dog @namespace("dogs") {
+          name: String!
+          extend api @generate("UPDATE") @spring-controller("Pet") {}
+        }
+        """,
+        tmp_path,
+        {"database": "NO"},
+    )
+    java = project / "src/main/java/app/api"
+    controller = (java / "catalog/web/PetController.java").read_text(encoding="utf-8")
+    api = (java / "catalog/web/PetApi.java").read_text(encoding="utf-8")
+    dog_service = (java / "dogs/DogService.java").read_text(encoding="utf-8")
+    pet_service = (java / "catalog/PetService.java").read_text(encoding="utf-8")
+    assert "Dog current = dogService.getDog(id);" in controller
+    assert "DogRequest target = dogMapper.toRequest(current);" in controller
+    assert "dogService.updateDog(id, request)" in controller
+    assert "public Dog getDog(Long id)" in dog_service
+    assert "public Dog updateDog(Long id, DogRequest request)" in dog_service
+    assert "getDog(" not in pet_service
+    assert "ResponseEntity<Dog> getDog(" not in controller
+    assert "getDog(" not in api
+    assert api.count("@GetMapping") == 1  # Pet's item GET only.
+    assert not list(java.rglob("DogApi.java"))
+    assert not list(java.rglob("DogController.java"))
+    openapi = yaml.safe_load((project / "src/main/resources/openapi.yaml").read_text(encoding="utf-8"))
+    (item,) = (path for route, path in openapi["paths"].items() if route.startswith("/dogs/{"))
+    assert item["patch"]["operationId"] == "updateDog"
+    assert "get" not in item
     assert_mvn(project)

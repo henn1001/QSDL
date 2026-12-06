@@ -14,7 +14,7 @@
 
 """Generator Models"""
 
-from .api_class import ApiClass
+from .api_class import ApiClass, ServiceClass
 from .enum_class import EnumClass
 from .hibernate import HibernateModelInfo, HibernateParentInfo
 from .model_class import ModelClass, ModelField
@@ -30,4 +30,5 @@ __all__ = [
     "ModelField",
     "Package",
     "Parent",
+    "ServiceClass",
 ]

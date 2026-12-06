@@ -46,15 +46,15 @@ class Hibernate:
                 parent.hibernate = spring.HibernateParentInfo(parent.child_field, numeric_id)
 
     @staticmethod
-    def api_files(api: spring.ApiClass) -> list[TemplateArtifact]:
+    def service_files(service: spring.ServiceClass) -> list[TemplateArtifact]:
         return [
             java_artifact(
                 "service/ServiceTest",
-                api.package.service,
-                f"{api.model.name}ServiceTest",
+                service.package.service,
+                f"{service.model.name}ServiceTest",
                 test=True,
-                api=api,
-                model=api.model,
+                service=service,
+                model=service.model,
             )
         ]
 

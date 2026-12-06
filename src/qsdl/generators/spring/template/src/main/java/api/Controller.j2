@@ -7,18 +7,20 @@ package {{api.package.controller}};
 @Controller
 @AllArgsConstructor
 public class {{api.name}}Controller extends BaseController implements {{api.name}}Api {
-{% if api.source.has_generated %}
+{% for service in api.services %}
 
-    final {{model.name}}Service {{model.name|lower}}Service;
-    final {{model.name}}Mapper {{model.name|lower}}Mapper;
-{% endif %}
+    final {{service.model.name}}Service {{service.model.name|lower}}Service;
+    final {{service.model.name}}Mapper {{service.model.name|lower}}Mapper;
+{% endfor %}
 {% for operation in api.operations %}
+    {% if operation.service %}
+        {% set model = operation.service.model %}
+    {% endif %}
 
     @Override
     public ResponseEntity<{{operation.response_type}}> {{operation.source.name}}({{macro.paramsController(operation)}}) {
-    {% if operation.source.is_generated and operation.source.value %}
-        {% if operation.method in ["post"] %}
-        {% elif operation.method == "patch" %}
+    {% if operation.service and operation.source.value %}
+        {% if operation.patch_read_name %}
         {{operation.response_type}} current = {{model.name|lower}}Service.{{operation.patch_read_name}}({{macro.paramsCallServiceGetter(operation)}});
         {{operation.body_parameters[0].type}} target = {{model.name|lower}}Mapper.toRequest(current);
         {{operation.body_parameters[0].type}} request = JsonMergePatchUtil.apply(patch, target);
@@ -27,7 +29,7 @@ public class {{api.name}}Controller extends BaseController implements {{api.name
         {% endif %}
         {{operation.response_type}} response = {{model.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
         return ResponseEntity.status({{operation.source.directive.status.value}}).body(response);
-    {% elif operation.source.is_generated %}
+    {% elif operation.service %}
         {{model.name|lower}}Service.{{operation.source.name}}({{macro.paramsCallService(operation)}});
         return ResponseEntity.status({{operation.source.directive.status.value}}).build();
     {% else %}

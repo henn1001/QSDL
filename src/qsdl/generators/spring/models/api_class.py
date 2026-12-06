@@ -53,6 +53,7 @@ class Operation:
     source: dsl.Operation = field(repr=False, compare=False)
     method: str = field(init=False)
     name: str = field(init=False)
+    service: ServiceClass | None = field(init=False, default=None, repr=False, compare=False)
     patch_read_name: str | None = field(init=False, default=None)
     parent: spring.Parent | None = field(init=False, default=None)
     path_parameters: list[Parameter] = field(init=False, default_factory=list)
@@ -95,13 +96,12 @@ class Operation:
 
 @dataclass
 class ApiClass:
-    """Controller and service model, including operations merged from other APIs."""
+    """Controller model, including operations merged from other APIs."""
 
     source: dsl.Api = field(repr=False, compare=False)
     name: str = field(init=False)
     model: spring.ModelClass | None = field(init=False, default=None)
     operations: list[Operation] = field(init=False)
-    service_operations: list[Operation] = field(init=False, default_factory=list)
     package_priority: int = field(init=False, default=0)
     package: spring.Package = field(init=False)
 
@@ -131,18 +131,38 @@ class ApiClass:
         else:
             self.package = spring.Package(util.Store.config)
 
-    def resolve_service_operations(self) -> None:
-        """Resolve generated PATCH reads within the grouped service."""
-        self.service_operations = [op for op in self.operations if op.source.is_generated]
+    @property
+    def services(self) -> list[ServiceClass]:
+        """Return the services used by this controller in operation order."""
+        return list({op.service.model.name: op.service for op in self.operations if op.service}.values())
+
+    @property
+    def controller_target(self) -> str | None:
+        """The explicitly targeted controller, if any."""
+        directive = self.source.directives.get(SPRING_CONTROLLER)
+        return directive.value if directive else None
+
+
+@dataclass
+class ServiceClass:
+    """Generated CRUD operations for one domain object, independent of controllers."""
+
+    model: spring.ModelClass
+    package: spring.Package
+    operations: list[Operation] = field(default_factory=list)
+    internal_reads: list[Operation] = field(init=False, default_factory=list)
+
+    def resolve_patch_reads(self) -> None:
+        """Reuse or synthesize an item read in the same parent scope as each PATCH."""
         reads = {
-            (id(op.source.domain_object), id(op.source.domain_parent)): op
-            for op in self.service_operations
+            id(op.source.domain_parent): op
+            for op in self.operations
             if op.method == "get" and not op.source.is_array and not op.source.directive.is_pageable
         }
         for op in self.operations:
-            if op.method != "patch" or not op.source.is_generated or not op.source.value:
+            if op.method != "patch" or not op.source.value:
                 continue
-            scope = (id(op.source.domain_object), id(op.source.domain_parent))
+            scope = id(op.source.domain_parent)
             read = reads.get(scope)
             if read is None:
                 read = copy(op)
@@ -151,12 +171,6 @@ class ApiClass:
                 read.body_parameters = []
                 read.request_dto_name = None
                 read.filter_name = None
-                self.service_operations.append(read)
+                self.internal_reads.append(read)
                 reads[scope] = read
             op.patch_read_name = read.name
-
-    @property
-    def controller_target(self) -> str | None:
-        """The explicitly targeted controller, if any."""
-        directive = self.source.directives.get(SPRING_CONTROLLER)
-        return directive.value if directive else None

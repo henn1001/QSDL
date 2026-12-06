@@ -56,9 +56,7 @@ def _get_repo_test_imports(model_class: spring.ModelClass | None) -> list[str]:
     return list(imports)
 
 
-def imports_for_template(
-    template: str, api: spring.ApiClass | None, model: spring.ModelClass | None
-) -> list[str | None]:
+def imports_for_template(template: str, model: spring.ModelClass | None) -> list[str | None]:
     if template == "AppConfiguration.j2":
         return [
             f"import {util.Store.package.shared_repository}.BaseRepositoryImpl;",
@@ -68,14 +66,14 @@ def imports_for_template(
         return [f"import {util.Store.package.util}.PredicateBuilder.QueryFilter;"]
     if template == "Mapper.j2" and model:
         return [f"import {model.package.entity}.{model.name}Entity;"]
-    if template != "Service.j2" or not api:
+    if template != "Service.j2" or not model:
         return _artifact_imports(template, model)
     imports = [
         f"import {util.Store.package.util}.PredicateBuilder;",
         "import org.springframework.transaction.annotation.Transactional;",
     ]
-    if api.model:
-        package, name = api.model.package, api.model.name
+    if model:
+        package, name = model.package, model.name
         imports.extend(
             [
                 f"import {package.entity}.{name}Entity;",
@@ -84,7 +82,7 @@ def imports_for_template(
                 f"import {package.repository}.{name}Repository;",
             ]
         )
-        for parent in api.model.parents:
+        for parent in model.parents:
             package, name = parent.model.package, parent.model.name
             imports.extend(
                 [

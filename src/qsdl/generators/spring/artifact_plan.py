@@ -39,6 +39,7 @@ def plan_artifacts(
     package: spring.Package,
     models: Sequence[spring.ModelClass],
     apis: Sequence[spring.ApiClass],
+    services: Sequence[spring.ServiceClass],
     enums: Sequence[spring.EnumClass],
     backend: PersistenceBackend,
 ) -> Iterator[TemplateArtifact]:
@@ -58,15 +59,23 @@ def plan_artifacts(
         yield from backend.model_files(model)
 
     for api in apis:
-        bindings = {"api": api, "model": api.model}
+        bindings = {"api": api}
         yield java_artifact("api/Api", api.package.api, f"{api.name}Api", **bindings)
         yield java_artifact("api/Controller", api.package.controller, f"{api.name}Controller", **bindings)
-        if api.model and api.source.has_generated:
-            yield java_artifact("service/Service", api.package.service, f"{api.model.name}Service", **bindings)
+        if api.services:
             yield java_artifact(
                 "api/DControllerTest", api.package.controller, f"{api.name}ControllerTest", test=True, **bindings
             )
-            yield from backend.api_files(api)
+
+    for service in services:
+        yield java_artifact(
+            "service/Service",
+            service.package.service,
+            f"{service.model.name}Service",
+            service=service,
+            model=service.model,
+        )
+        yield from backend.service_files(service)
 
     for enum in enums:
         yield java_artifact("constant/Enum", enum.package.enum, enum.source.name, enum=enum)

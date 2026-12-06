@@ -227,6 +227,76 @@ class TestSpringPackaging:
         )
 
 
+@pytest.mark.parametrize("dog_first", [False, True])
+@pytest.mark.parametrize("dog_package", ['@spring-package("dogservice")', '@namespace("DogService")'])
+def test_shared_controller_keeps_crud_services(dog_first: bool, dog_package: str) -> None:
+    pet = 'type Pet @namespace("catalog") { name: String! extend api @generate("CREATE") {} }'
+    dog = f"""type Dog @namespace("dogs") {{
+        name: String!
+        extend api @generate("CREATE") @spring-controller("Pet") {dog_package} {{}}
+    }}"""
+    schema = "\n".join((dog, pet) if dog_first else (pet, dog))
+    files = SpringTestUtils.generate(schema)
+    java = "src/main/java/app/api"
+    tests = "src/test/java/app/api"
+    controller = files.text(f"{java}/catalog/web/PetController.java")
+    interface = files.text(f"{java}/catalog/web/PetApi.java")
+    mvc_test = files.text(f"{tests}/catalog/web/PetControllerTest.java")
+
+    paths = [path.as_posix() for path in files.paths()]
+    assert {path for path in paths if path.endswith(("PetController.java", "DogController.java"))} == {
+        f"{java}/catalog/web/PetController.java"
+    }
+    assert {path for path in paths if path.endswith(("PetApi.java", "DogApi.java"))} == {
+        f"{java}/catalog/web/PetApi.java"
+    }
+    assert {path for path in paths if path.endswith("Service.java")} == {
+        f"{java}/catalog/PetService.java",
+        f"{java}/dogservice/DogService.java",
+    }
+    assert {path for path in paths if path.endswith("ServiceTest.java")} == {
+        f"{tests}/catalog/PetServiceTest.java",
+        f"{tests}/dogservice/DogServiceTest.java",
+    }
+    for name, service_package, model_package, other in (
+        ("Pet", "catalog", "catalog", "Dog"),
+        ("Dog", "dogservice", "dogs", "Pet"),
+    ):
+        variable = name.lower()
+        service = files.text(f"{java}/{service_package}/{name}Service.java")
+        service_test = files.text(f"{tests}/{service_package}/{name}ServiceTest.java")
+        SpringTestUtils.assert_contains(interface, f"ResponseEntity<{name}> create{name}(")
+        SpringTestUtils.assert_contains(
+            controller,
+            f"import app.api.{service_package}.{name}Service;",
+            f"{name}Service {variable}Service;",
+            f"{variable}Service.create{name}(request)",
+        )
+        SpringTestUtils.assert_contains(
+            mvc_test, f"{name}Service {variable}Service;", f"when({variable}Service.create{name}("
+        )
+        SpringTestUtils.assert_contains(
+            service,
+            f"import app.api.{model_package}.mapping.{name}Mapper;",
+            f"{name}Mapper {variable}Mapper;",
+            f"{name}Repository {variable}Repository;",
+            f"create{name}({name}Request request)",
+        )
+        SpringTestUtils.assert_contains(
+            service_test,
+            f"import app.api.{model_package}.mapping.{name}Mapper;",
+            f"import app.api.{model_package}.persistence.{name}Repository;",
+            f"new {name}Service(",
+            f"service.create{name}(",
+        )
+        SpringTestUtils.assert_not_contains(service, f"create{other}(")
+        SpringTestUtils.assert_not_contains(service_test, f"create{other}(")
+
+    ungrouped = SpringTestUtils.generate(schema.replace('@spring-controller("Pet")', ""))
+    openapi = "src/main/resources/openapi.yaml"
+    assert files.text(openapi) == ungrouped.text(openapi)
+
+
 def test_controller_rename_keeps_model_service_and_repository() -> None:
     schema = """\
         type Pet @namespace("catalog") {

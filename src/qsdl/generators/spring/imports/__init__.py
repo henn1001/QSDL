@@ -8,23 +8,23 @@ from . import shared
 
 def generate_imports_for_template(
     template_name: str,
-    api_or_model: spring.ApiClass | spring.ModelClass | None,
+    api_or_model: spring.ApiClass | spring.ServiceClass | spring.ModelClass | None,
     *,
-    backend_imports: Callable[[str, spring.ApiClass | None, spring.ModelClass | None], Sequence[str | None]],
+    backend_imports: Callable[[str, spring.ModelClass | None], Sequence[str | None]],
 ) -> list[str]:
-    api_class: spring.ApiClass | None = None
+    api_class: spring.ApiClass | spring.ServiceClass | None = None
     model_class: spring.ModelClass | None = None
 
-    if api_or_model and isinstance(api_or_model, spring.ApiClass):
+    if isinstance(api_or_model, spring.ApiClass | spring.ServiceClass):
         api_class = api_or_model
-    if api_or_model and isinstance(api_or_model, spring.ModelClass):
+    if isinstance(api_or_model, spring.ModelClass):
         model_class = api_or_model
     elif api_class and api_class.model:
         model_class = api_class.model
 
     imports = [
         *shared.imports_for_template(template_name, api_class, model_class),
-        *backend_imports(template_name, api_class, model_class),
+        *backend_imports(template_name, model_class),
     ]
 
     # Filter out None values and separate static imports from regular imports

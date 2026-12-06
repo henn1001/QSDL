@@ -358,7 +358,9 @@ extend api @spring-package("user") {
 
 ### `@spring-controller`
 
-On `extend api`, pass a single non-empty quoted type name to move custom operations into that type's controller.
+On `extend api`, pass a single non-empty quoted type name to group custom operations and generated CRUD endpoints in that type's controller. Generated CRUD endpoints still call their own object's service, in the package resolved from the original API declaration.
+
+For example, if Pet and Dog both generate CREATE and Dog's API declares `@spring-controller("Pet") @spring-package("dogservice")`, `PetController` delegates `createPet` to `PetService` and `createDog` to `DogService`. With the default package layout, `DogService` stays in `app.api.dogservice`.
 
 **Syntax:**
 
