@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class OrderItemControllerTest {
 
     @MockitoBean
-    OrderItemService service;
+    OrderItemService orderitemService;
 
     @Value("/api/v1")
     String basePath;
@@ -59,7 +59,7 @@ class OrderItemControllerTest {
 
         CursorPage<OrderItem> ret = new CursorPage<OrderItem>(Arrays.asList(responseDto), null, null);
 
-        when(service.getOrderitems(any(), any()))
+        when(orderitemService.getOrderitems(any(), any()))
                 .thenReturn(ret);
 
         // When
@@ -83,7 +83,7 @@ class OrderItemControllerTest {
         OrderItemRequest requestDto = TestUtils.getRandom(OrderItemRequest.class);
         OrderItem responseDto = TestUtils.getRandom(OrderItem.class);
 
-        when(service.createOrderitem(any(), any()))
+        when(orderitemService.createOrderitem(any(), any()))
                 .thenReturn(responseDto);
 
         // When
@@ -108,7 +108,7 @@ class OrderItemControllerTest {
         // Given
         OrderItem responseDto = TestUtils.getRandom(OrderItem.class);
 
-        when(service.createOrderitem(any(), any()))
+        when(orderitemService.createOrderitem(any(), any()))
                 .thenReturn(responseDto);
 
         // When
@@ -133,7 +133,7 @@ class OrderItemControllerTest {
         // Given
         OrderItem responseDto = TestUtils.getRandom(OrderItem.class);
 
-        when(service.getOrderitem(eq(one), eq(one)))
+        when(orderitemService.getOrderitem(eq(one), eq(one)))
                 .thenReturn(responseDto);
 
         // When
@@ -157,10 +157,10 @@ class OrderItemControllerTest {
         OrderItemRequest requestDto = TestUtils.getRandom(OrderItemRequest.class);
         OrderItem responseDto = TestUtils.getRandom(OrderItem.class);
 
-        when(service.getOrderitem(eq(one), eq(one)))
+        when(orderitemService.getOrderitem(eq(one), eq(one)))
                 .thenReturn(responseDto);
 
-        when(service.updateOrderitem(eq(one), eq(one), any()))
+        when(orderitemService.updateOrderitem(eq(one), eq(one), any()))
                 .thenReturn(responseDto);
 
         // When
@@ -185,7 +185,7 @@ class OrderItemControllerTest {
         // Given
         OrderItem responseDto = TestUtils.getRandom(OrderItem.class);
 
-        when(service.updateOrderitem(eq(one), eq(one), any()))
+        when(orderitemService.updateOrderitem(eq(one), eq(one), any()))
                 .thenReturn(responseDto);
 
         // When

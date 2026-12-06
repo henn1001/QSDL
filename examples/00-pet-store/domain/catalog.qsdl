@@ -2,10 +2,14 @@ import "common.qsdl"
 
 type Category @namespace("catalog") {
   name: String!
+
+  extend api @generate("GET_ALL", "CREATE", "GET", "UPDATE", "DELETE") @spring-controller("Catalog") { }
 }
 
 type Tag @namespace("catalog") {
   name: String!
+
+  extend api @generate("GET_ALL", "CREATE", "GET", "UPDATE", "DELETE") @spring-controller("Catalog") { }
 }
 
 type Pet extends Audit @namespace("catalog") {
@@ -16,7 +20,7 @@ type Pet extends Audit @namespace("catalog") {
   address: Address
   metadata: Address @opaque
 
-  extend api @generate("GET_ALL", "CREATE", "GET", "UPDATE", "DELETE") {
+  extend api @generate("GET_ALL", "CREATE", "GET", "UPDATE", "DELETE") @spring-controller("Catalog") {
     searchPets(status: PetStatus, name: String): [Pet] @path("pets/search") @method(GET) @pagination
   }
 }

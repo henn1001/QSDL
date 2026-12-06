@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class OrderControllerTest {
 
     @MockitoBean
-    OrderService service;
+    OrderService orderService;
 
     @Value("/api/v1")
     String basePath;
@@ -59,7 +59,7 @@ class OrderControllerTest {
 
         CursorPage<Order> ret = new CursorPage<Order>(Arrays.asList(responseDto), null, null);
 
-        when(service.getOrders(any()))
+        when(orderService.getOrders(any()))
                 .thenReturn(ret);
 
         // When
@@ -82,7 +82,7 @@ class OrderControllerTest {
         // Given
         Order responseDto = TestUtils.getRandom(Order.class);
 
-        when(service.getOrder(eq(one)))
+        when(orderService.getOrder(eq(one)))
                 .thenReturn(responseDto);
 
         // When

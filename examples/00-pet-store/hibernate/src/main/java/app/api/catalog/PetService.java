@@ -6,7 +6,6 @@ package app.api.catalog;
 import app.api.catalog.contract.GetPetsFilter;
 import app.api.catalog.contract.Pet;
 import app.api.catalog.contract.PetRequest;
-import app.api.catalog.contract.SearchPetsFilter;
 import app.api.catalog.mapping.PetMapper;
 import app.api.catalog.persistence.PetEntity;
 import app.api.catalog.persistence.PetRepository;

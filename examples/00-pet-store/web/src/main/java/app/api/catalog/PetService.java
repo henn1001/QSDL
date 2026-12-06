@@ -6,7 +6,6 @@ package app.api.catalog;
 import app.api.catalog.contract.GetPetsFilter;
 import app.api.catalog.contract.Pet;
 import app.api.catalog.contract.PetRequest;
-import app.api.catalog.contract.SearchPetsFilter;
 import app.shared.exception.AppException;
 import app.shared.exception.AppExceptionUtil;
 import app.shared.model.CursorPage;
