@@ -77,8 +77,6 @@ class Hibernate:
     @staticmethod
     def supporting_files(package: spring.Package) -> list[TemplateArtifact]:
         return [
-            java_artifact("util/ObjectNodeConverter", package.util),
-            java_artifact("util/ObjectNodeListConverter", package.util),
             java_artifact("util/PredicateBuilder", package.util),
             java_artifact("model/AbstractEntity", package.model),
             java_artifact("repository/AbstractRepository", package.shared_repository),

@@ -4,6 +4,7 @@ spring.config.import: optional:file:./application-properties.yaml
 ### Core
 server.port: 8080
 spring.jpa.open-in-view: false
+spring.jpa.properties.hibernate.type.json_format_mapper: jackson3
 spring.threads.virtual.enabled: true
 
 ### Servlet error fallback
