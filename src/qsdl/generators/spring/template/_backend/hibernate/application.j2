@@ -1,5 +1,6 @@
 {% macro jpa() %}
 spring.jpa.open-in-view: false
+spring.jpa.properties.hibernate.type.json_format_mapper: jackson3
 {% endmacro %}
 
 {% macro auditing() %}

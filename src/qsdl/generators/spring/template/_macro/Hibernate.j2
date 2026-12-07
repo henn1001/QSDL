@@ -7,11 +7,6 @@
         Serialization for objects
     #}
     {% if field.type == "ObjectNode" %}
-        {% if field.source.is_array %}
-    @Convert(converter = ObjectNodeListConverter.class)
-        {% else %}
-    @Convert(converter = ObjectNodeConverter.class)
-        {% endif %}
     @JdbcTypeCode(SqlTypes.JSON)
     {% elif field.source.is_array and not field.is_object and not field.is_base %}
     @JdbcTypeCode(SqlTypes.ARRAY)
