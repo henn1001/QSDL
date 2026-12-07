@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [6.9.0](https://github.com/henn1001/QSDL/compare/v6.8.0...v6.9.0) (2026-12-07)
+
+### Features
+
+* **api:** resolve operation response status codes ([c13f937](https://github.com/henn1001/QSDL/commit/c13f937fd41f51b6c39ad11d18ea6ff2f62281ea))
+* **cli:** support shared generation contexts ([8315d50](https://github.com/henn1001/QSDL/commit/8315d502f6252e77bc3539fcbb6c4af6c954e8b4))
+* **dsl:** add named schema imports ([8f736a4](https://github.com/henn1001/QSDL/commit/8f736a4faa9ee05750a0aa25ea0a52091a470fdc))
+* **output:** unify ignore rules and version in .qsdl ([69e0798](https://github.com/henn1001/QSDL/commit/69e079857c97e65668c2ad6f140a04c5beeeae04))
+* **spring:** prune orphaned generated Java files on request ([497be88](https://github.com/henn1001/QSDL/commit/497be884a43e14a5ec94da03f5645ba9c84af818))
+* **spring:** sanitize error responses and structure exception logs ([c428ca6](https://github.com/henn1001/QSDL/commit/c428ca6da311793eeb027cd3edf979e4758012df))
+
+### Bug Fixes
+
+* **spring:** generate PATCH reads without requiring GET ([d1352c4](https://github.com/henn1001/QSDL/commit/d1352c4cca959a855921892a4500966d8467822a))
+* **spring:** keep CRUD services separate under shared controllers ([29fa05f](https://github.com/henn1001/QSDL/commit/29fa05fb084eab67dbdd6452bfe246263d946949))
+* **spring:** keep service names independent of controller names ([8642928](https://github.com/henn1001/QSDL/commit/86429284c890610a6c2ac9317ab9525be0f12e15))
+
 ## [6.8.0](https://github.com/henn1001/QSDL/compare/v6.7.0...v6.8.0) (2026-11-29)
 
 ### Features
