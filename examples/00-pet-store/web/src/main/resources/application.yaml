@@ -5,6 +5,12 @@ spring.config.import: optional:file:./application-properties.yaml
 server.port: 8080
 spring.threads.virtual.enabled: true
 
+### Servlet error fallback
+spring.web.error.include-message: never
+spring.web.error.include-stacktrace: never
+spring.web.error.include-binding-errors: never
+spring.web.error.include-exception: false
+
 ### Monitoring service
 management.server.port: 8081
 management.endpoints.web.base-path: /actuator

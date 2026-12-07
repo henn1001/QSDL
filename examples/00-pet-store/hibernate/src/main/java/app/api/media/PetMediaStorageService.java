@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -78,14 +79,14 @@ public class PetMediaStorageService {
         Path directory = root.resolve(petId);
         assertSafeDirectory(directory);
         Path target = directory.resolve(file);
-        if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(target)) {
-            throw new IOException("Stored media is missing");
+        if (!Files.readAttributes(target, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isRegularFile()) {
+            throw new IOException("Stored media is not a regular file");
         }
         return target;
     }
 
     private void assertSafeDirectory(Path directory) throws IOException {
-        if (Files.isSymbolicLink(directory) || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
+        if (!Files.readAttributes(directory, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isDirectory()
                 || !directory.toRealPath().startsWith(root.toRealPath())) {
             throw new IOException("Invalid storage path");
         }

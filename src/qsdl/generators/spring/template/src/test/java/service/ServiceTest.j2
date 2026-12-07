@@ -208,10 +208,7 @@ class {{model.name}}ServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
     {% elif operation.method == "patch" %}
     {# 
@@ -278,10 +275,7 @@ class {{model.name}}ServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
     {% elif operation.method == "delete" %}
     {# 
@@ -336,10 +330,7 @@ class {{model.name}}ServiceTest {
                 });
 
         // Then
-        AppError error = thrown.getAppError();
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.code(), error.code());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.message(), error.message());
-        assertEquals(ErrorCode.ENTITY_NOT_FOUND.status(), error.status());
+        assertEquals(ErrorCode.ENTITY_NOT_FOUND, thrown.code());
     }
     {% endif %}
 {% endfor %}}

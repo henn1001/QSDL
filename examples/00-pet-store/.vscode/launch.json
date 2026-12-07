@@ -6,14 +6,16 @@
       "name": "pet-store-web",
       "request": "launch",
       "mainClass": "app.SpringBootApp",
-      "projectName": "pet-store-web"
+      "projectName": "pet-store-web",
+      "cwd": "${workspaceFolder}/web"
     },
     {
       "type": "java",
       "name": "pet-store-hibernate",
       "request": "launch",
       "mainClass": "app.SpringBootApp",
-      "projectName": "pet-store-hibernate"
+      "projectName": "pet-store-hibernate",
+      "cwd": "${workspaceFolder}/hibernate"
     }
   ]
 }
