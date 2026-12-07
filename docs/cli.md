@@ -7,7 +7,7 @@ This document describes the QSDL command-line interface, options, input/output h
 Use the QSDL CLI to validate schemas, generate code and specifications, and manage generator configuration.
 
 ```
-qsdl generate GENERATOR -i INPUT [-o OUTPUT] [-c CONFIG ...] [-S KEY=VALUE ...]
+qsdl generate GENERATOR -i INPUT [OPTIONS]
 qsdl validate -i INPUT
 qsdl config (show | init | validate) GENERATOR [...]
 qsdl list
@@ -57,7 +57,7 @@ qsdl validate -i examples/05-complex/17-multifile-imports/schema.qsdl
 
 Both `validate` and `generate` log schema-loading and validation progress and report independent schema errors in file and source-position order on standard error. Diagnostics use color in a terminal and keep the same text format when redirected. If QSDL cannot read, parse, or link the schema, both commands report a single blocking diagnostic and skip downstream validation. Schema errors exit with status `1` and prevent generator invocation and artifact writes. A valid schema exits with status `0` from `validate`.
 
-`generate` also checks the selected generator's directive definitions. Use `validate` to check core rules without entering the generation pipeline. See [diagnostic codes](./core/rules.md#diagnostic-codes) for the codes printed by both commands.
+`generate` also checks the selected generator's directive definitions. Use `validate` to check core rules without entering the generation pipeline. See [language rules](./core/rules.md) for the constraints checked by both commands.
 
 ### Show a Generator's Default Configuration
 
@@ -117,12 +117,9 @@ Options:
   -o, --output PATH           Output folder. Default: 'srcgen/' next to the input file.
   -c, --config PATH           JSON config file. Repeatable; later files win.
   -S, --set KEY=VALUE         Override one config field. Repeatable; wins over files.
+  --context PATH              Directory containing .qsdl. Defaults to the output directory.
   --prune-orphans             Remove obsolete generated Java files (Spring only).
   --help                      Show this message and exit.
-
-qsdl validate -i INPUT
-qsdl config (show | init | validate) GENERATOR [...]
-qsdl list
 ```
 
 ### Arguments
@@ -138,6 +135,8 @@ qsdl list
 **`-c, --config PATH`** — Path to a JSON configuration file with generator-specific options. Repeatable; later files override earlier ones. See [Configuration](#configuration) for details.
 
 **`-S, --set KEY=VALUE`** — Override a single config field. Repeatable; overrides everything from `-c` files. Values are coerced to the field's declared type.
+
+**`--context PATH`** — Directory containing the shared `.qsdl` file. Defaults to the output directory. See [Output configuration](#output-configuration).
 
 **`--prune-orphans`** — Remove obsolete generated Java files after a successful Spring write. Off by default; this is a per-run flag, not a `--set` value. Generators without a cleanup policy reject it before writing output or updating `.qsdl`.
 
@@ -211,7 +210,7 @@ QSDL removes only obsolete `.java` files under the selected output directory tha
 
 QSDL reads `<context>/.qsdl` before writing artifacts. `--context PATH` selects the generation context; relative paths resolve from the working directory. The output must be inside the context or equal to it. When omitted, the context is the resolved output directory.
 
-The optional `ignore` list contains gitignore-style patterns relative to the context. Order matters: in this example, QSDL skips files under `src/test/` except `SmokeTest.java`.
+The optional `ignore` list contains gitignore-style patterns relative to the context. Order matters: in this example, QSDL skips files under `<context>/src/test/` except `SmokeTest.java`. If output is in a subdirectory of the context, include the subdirectory in the pattern (for example, `app/src/test/**`).
 
 ```yaml
 ignore:

@@ -8,14 +8,14 @@ The schema declares a cursor-paginated pet search, but this example intentionall
 
 ### Generated versus hand-maintained files
 
-The schema under `domain/` is the source for the generated Spring project, bundled OpenAPI document, and baseline Flyway migration. `.qsdl` protects hand-maintained files that the generator would otherwise overwrite, including the media API and controller and the order placement controller and test. The media storage service and tests, `application-properties.yaml`, and the follow-up Flyway migration are also hand-maintained, but need no `.qsdl` entries because the generator does not emit them. Do not commit `storage/`, `target/`, or runtime logs.
+The schema under `../domain/` is the source for the generated Spring project, bundled OpenAPI document, and baseline Flyway migration. `.qsdl` protects hand-maintained files that the generator would otherwise overwrite, including the media API and controller and the order placement controller and test. The media storage service and tests, `application-properties.yaml`, and the follow-up Flyway migration are also hand-maintained, but need no `.qsdl` entries because the generator does not emit them. Do not commit `storage/`, `target/`, or runtime logs.
 
 Pet media is stored outside the database. Set `PET_MEDIA_STORAGE_DIRECTORY` (or `pet-media.storage-directory`) to choose the storage root; the default is `./storage/pet-media`. Storage keys, not arbitrary filesystem paths, are persisted and used for downloads.
 
 Example upload/list/download flow (after starting the application; replace IDs):
 
 ```bash
-curl -F pet_id=42 -F file=@photo.jpg -F media_type=image/jpeg -F filename=photo.jpg \\
+curl -F pet_id=42 -F file=@photo.jpg -F media_type=image/jpeg -F filename=photo.jpg \
   http://localhost:8080/api/v1/pets/media/upload
 curl 'http://localhost:8080/api/v1/pets/media?pet_id=42'
 curl -o photo.jpg 'http://localhost:8080/api/v1/pets/media/download?pet_id=42&media_id=7'
@@ -25,14 +25,7 @@ The overlay rejects traversal, symlinked storage paths, unsafe filenames, missin
 
 ### Regenerate in place
 
-From `examples/00-pet-store/hibernate/`, run:
-
-```bash
-qsdl generate spring -i ../domain/pet-store.qsdl -o . \
-  -S group_id=app -S artifact_id=pet-store-hibernate -S database=HIBERNATE
-```
-
-Review the diff before committing. If the schema changes a contract implemented by the overlay, update the protected Java files by hand.
+Follow the [Pet Store regeneration instructions](../README.md#regenerate). If the schema changes a contract implemented by the overlay, update the protected Java files by hand.
 
 * * *
 
@@ -62,9 +55,12 @@ cp .vscode/launch.json.template .vscode/launch.json
 
 ## Running the application
 
-Running the service(s) is as simple as starting the jar file:
+Build and run the executable JAR:
 
-    java -jar app.jar
+```bash
+mvn package
+java -jar target/pet-store-hibernate-0.0.0-SNAPSHOT.jar
+```
 
 ## Running with Maven
 

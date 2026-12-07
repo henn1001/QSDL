@@ -15,16 +15,15 @@
  qsdl generate spring \
    -i examples/00-pet-store/domain/pet-store.qsdl \
    -o examples/00-pet-store/hibernate \
-   -S group_id=app -S artifact_id=pet-store-hibernate -S database=HIBERNATE
+   -S artifact_id=pet-store-hibernate -S database=HIBERNATE --prune-orphans
 
  qsdl generate spring \
    -i examples/00-pet-store/domain/pet-store.qsdl \
    -o examples/00-pet-store/web \
-   -S group_id=app -S artifact_id=pet-store-web -S database=NO
+   -S artifact_id=pet-store-web -S database=NO --prune-orphans
  ```
 
- Review generated changes before committing. QSDL overwrites generated files but does not remove obsolete ones; keep the two variants in separate output directories. The
- Hibernate app's `.qsdl` protects its hand-maintained overlays.
+ These commands match `bash dev.sh generate-spring`. Review the diff before committing. Keep the variants in separate output directories: [pruning](../../docs/generators/spring/README.md#regeneration-and-orphan-cleanup) removes retired marked Java files, even if they match an ignore pattern. The Hibernate app’s `.qsdl` protects current hand-maintained overlays from overwrites.
 
  ## Build and run
 
@@ -37,8 +36,8 @@
  Run either app independently:
 
  ```bash
- cd hibernate && mvn spring-boot:run
- cd web && mvn spring-boot:run
+ (cd hibernate && mvn spring-boot:run)
+ (cd web && mvn spring-boot:run)
  ```
 
  The Hibernate app uses H2 by default; see [`hibernate/README.md`](./hibernate/README.md) for PostgreSQL and overlay details. The database-free app needs no database service;

@@ -8,11 +8,11 @@ This generator targets modern Spring Boot applications with:
 
 - **Domain-driven design**: Separation of entities (database layer) and DTOs (API layer)
 - **Layered architecture**: Controllers → Services → Repositories → Database
-- **Entity mapping**: Automatic DTO-to-Entity conversion with MapStruct-style mappers
+- **Entity mapping**: Automatic DTO-to-Entity conversion with MapStruct mappers
 - **Relationship handling**: Composition and aggregation patterns with Hibernate
 - **Request/Response splitting**: Separate DTOs for write-only and read-only fields
 - **Query filtering**: Automatic filter model generation for list endpoints
-- **Optional integrations**: OpenAPI spec and PostgreSQL schema generation
+- **Bundled artifacts**: OpenAPI in both modes and a PostgreSQL Flyway baseline with Hibernate
 
 ## Running the generated application
 
@@ -153,8 +153,10 @@ QSDL scalars are mapped to Java types as follows:
 | `Boolean`   | `Boolean`                                        | Logical value                |
 | `Date`      | `java.time.LocalDate`                            | Date only (no time)          |
 | `Datetime`  | `java.time.OffsetDateTime`                       | Instant with timezone offset |
-| `Object`    | `com.fasterxml.jackson.databind.node.ObjectNode` | Generic JSON object          |
+| `Object`    | `tools.jackson.databind.node.ObjectNode` | Generic JSON object          |
 | `Void`      | `Void`                                           | No return value              |
+
+Hibernate maps `ObjectNode` and `List<ObjectNode>` directly to JSONB using its Jackson 3 format mapper. No custom converter is generated.
 
 ### Custom Scalars
 
@@ -295,6 +297,12 @@ public class UserController {
     public ResponseEntity<List<UserResponse>> list(UserListFilter filter) { ... }
 }
 ```
+
+## Error responses and logs
+
+Unexpected exceptions and application 5xx errors return a generic HTTP 500 without internal diagnostics. Expected application 4xx errors retain their public code, message, and details. Request validation returns controlled feedback without exposing parser diagnostics or rejected values. Framework errors retain Spring’s selected status and headers.
+
+Structured exception logs record the HTTP method, path, and status under `http` and the response body, when available, under `diagnostics.response`. The handler logs 400 and 404 at DEBUG, other 4xx at WARN, and 5xx and unhandled exceptions at ERROR. Stack traces stay in server logs and are omitted for 4xx errors.
 
 ## Generator-Specific Directives
 

@@ -7,7 +7,7 @@ The OpenAPI generator produces an OpenAPI 3.1.0 specification (YAML format) from
 The generator creates a single `openapi.yaml` file containing:
 
 - **API metadata**: Title, version, description, and servers from your schema.
-- **Paths and operations**: All custom API operations with request/response schemas, parameters, and HTTP methods.
+- **Paths and operations**: Generated CRUD and custom operations with request/response schemas, parameters, and HTTP methods.
 - **Models**: Schemas for all types (enum, base, object) used in the API, including generated paginated list types.
 - **Security schemes**: Default API key authentication.
 - **Tags**: Namespace-based operation grouping for better organization.
@@ -51,7 +51,7 @@ built-in type and format mappings still apply when not overridden.
 
 ## Default CRUD Operations
 
-Each `type` in your schema automatically generates standard CRUD endpoints (unless overridden with `extend api { ... }`):
+A `type` without an explicit API block gets standard CRUD endpoints. An explicit block keeps its custom operations; add `@generate(...)` to include selected CRUD operations.
 
 - **GET** `/types` — List all instances (supports pagination with `@pagination` directive).
 - **POST** `/types` — Create a new instance.

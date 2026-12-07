@@ -163,6 +163,7 @@ generate(Path("srcgen"), generator_name="openapi", raw_schema="type User { name:
 - Artifact paths are relative POSIX paths, independent of the host filesystem.
 - Duplicate artifact paths are errors when generators construct/return `GeneratedFiles` (`GeneratedFiles.add()`/`extend()`); generation does not silently overwrite
   an artifact.
-- `DirectoryWriter` reads the YAML `ignore` list from `<output-dir>/.qsdl` and records `version` there after successful writes. These rules do not affect the result returned by `build()`. To convert `.qignore` or `.qsdl-ignore`, copy the patterns into the list in their original order; see the [YAML example and migration steps](../cli.md#output-configuration).
+- `DirectoryWriter` reads `ignore` from `<context>/.qsdl` and records `version` there after a successful write. The context defaults to the output directory; pass `context_path` to `DirectoryWriter` or `core.generate()` to use an enclosing directory. See [output configuration](../cli.md#output-configuration) for pattern syntax and migration steps.
+- Pass `prune_orphans=True` to `write()` or `core.generate()` to remove obsolete files from the output directory. The generator must supply a cleanup policy; Spring supplies one for [marked Java files](../generators/spring/README.md#regeneration-and-orphan-cleanup). Both options affect materialization only, not `build()`.
 - Each `build()` creates a fresh generator configuration instance, so separate
   builds do not share configuration mutations.

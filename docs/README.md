@@ -38,14 +38,6 @@ Code and spec generation for different targets:
 - **[Void](./generators/void/README.md)** — Validation-only generator
 - **[Custom generator plugins](./generators/plugins.md)** — Implement and load generator plugins
 
-## Reference
-
-Quick lookup and troubleshooting:
-
-- **[Glossary](./reference/glossary.md)** — Key terms and concepts
-- **[FAQ](./reference/faq.md)** — Frequently asked questions
-- **[Troubleshooting](./reference/troubleshooting.md)** — Common issues and solutions
-
 ## Documentation Conventions
 
 These guidelines help keep the docs consistent and maintainable:

@@ -58,7 +58,7 @@ Define your domain model first. The API, database, and code follow naturally.
 
 **2. Minimal ceremony**
 
-No boilerplate in your schema. A simple `type` declaration generates full CRUD operations automatically. Override only when you need to.
+No boilerplate in your schema. A `type` without an explicit API block gets default CRUD operations. [Override the API](./core/language.md#custom-api-operations-on-an-object) when you need different endpoints.
 
 **3. Consistency across tools**
 
@@ -93,7 +93,6 @@ QSDL is especially powerful in **microservice architectures** where multiple ser
 ```qsdl
 // shared/domain.qsdl
 type User {
-  id: String!
   email: String!
   name: String!
   department: String  # New field added
@@ -104,8 +103,7 @@ When you add `department`:
 
 - All three services regenerate with the new field
 - All APIs stay in sync
-- All databases get the new column
-- No manual coordination needed
+- Regenerated database schemas include the new column; existing databases still need a migration
 
 This is **critical for maintaining consistency** in distributed systems where API contracts between services must work together.
 
@@ -129,7 +127,7 @@ QSDL includes generators for multiple output formats. While each can be used ind
 
 ### OpenAPI
 
-Generates an OpenAPI 3.0+ specification in YAML or JSON. Useful for:
+Generates an OpenAPI 3.1.0 specification in YAML. Useful for:
 
 - **API contract definition** — Document your REST API before implementation
 - **API documentation** — Auto-generated, always in sync with your schema
@@ -155,7 +153,7 @@ Generates SQL schema scripts:
 - `CREATE TABLE` statements matching your domain model
 - Column types derived from QSDL scalars
 - Foreign keys and constraints
-- Automatic schema versioning
+- A baseline SQL script, not incremental migrations
 
 **Tightly coupled:** Works seamlessly with Spring Boot—JPA entity annotations map directly to SQL columns and constraints. Both maintain consistency with the same domain definition.
 
@@ -180,12 +178,7 @@ Supports translating domain model metadata for multi-language applications.
 
 ### Void
 
-A no-op generator that validates the schema without producing output. Useful for:
-
-- Linting and validation
-- Catching schema errors early in CI/CD
-
-No actual code generation—just schema validation.
+The Void generator emits no artifacts, but `qsdl generate void` still writes `.qsdl` metadata. For validation without output writes, use [`qsdl validate`](./cli.md#validate-a-schema).
 
 ## Next Steps
 
@@ -221,5 +214,3 @@ Dive deep into a specific generator:
 ### Get Help
 
 - **[Rules & Requirements](./core/rules.md)** — Schema constraints and validation rules
-- **[FAQ](./reference/faq.md)** — Common questions and troubleshooting
-- **[Glossary](./reference/glossary.md)** — QSDL terminology

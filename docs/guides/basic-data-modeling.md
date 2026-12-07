@@ -55,7 +55,7 @@ type Product {
 
 **Key Characteristics:**
 
-- Have independent identity (automatically get `id`, `uid`, `iv` fields)
+- Have an independent identity; QSDL supplies an API ID, and Hibernate entities include `id`, `uid`, and the optimistic-lock version `iv`
 - Can participate in relationships (`@composition`, `@aggregation`)
 - Represent real domain concepts
 - Can use base types as fields
@@ -469,7 +469,6 @@ public class FooEntity extends AbstractEntity {
     private LocalDate dateField;
     private OffsetDateTime datetimeField;
 
-    @Convert(converter = ObjectNodeConverter.class)
     @JdbcTypeCode(SqlTypes.JSON)
     private ObjectNode objectField;
 }

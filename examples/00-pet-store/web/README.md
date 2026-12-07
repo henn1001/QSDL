@@ -1,12 +1,5 @@
 # SpringBootApp
 
-## Overview
-
-
-### Features
-
-* * *
-
 ## Requirements
 
 -   [graalvm 25](https://www.graalvm.org/release-notes/JDK_25/)
@@ -33,9 +26,12 @@ cp .vscode/launch.json.template .vscode/launch.json
 
 ## Running the application
 
-Running the service(s) is as simple as starting the jar file:
+Build and run the executable JAR:
 
-    java -jar app.jar
+```bash
+mvn package
+java -jar target/pet-store-web-0.0.0-SNAPSHOT.jar
+```
 
 ## Running with Maven
 
