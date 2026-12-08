@@ -1,8 +1,6 @@
-# Library generation
+# Library Generation
 
-QSDL's library pipeline separates generation from filesystem materialization. Use
-`qsdl.core.build()` when generated content should remain in memory, and use a
-`DirectoryWriter` when it should be written to a local directory.
+QSDL's Python API separates schema parsing and generation from filesystem writes. Use `qsdl.core.build()` when generated files should stay in memory, and `DirectoryWriter` (or `qsdl.core.generate()`) when writing to disk.
 
 ## Build in memory
 
@@ -19,9 +17,7 @@ files = build(
 openapi_yaml = files.text("openapi.yaml")
 ```
 
-A schema can instead be read from a caller-supplied path. Configuration files
-and mapping overrides are optional; mapping values take precedence over values
-from the configuration file.
+Or read from a file path (required when the schema uses `import`). Optional `config_path` and `config` arguments mirror `-c` and `-S`, with `config` taking precedence:
 
 ```python
 from pathlib import Path
@@ -36,7 +32,7 @@ files = build(
 )
 ```
 
-`GeneratedFiles` provides content and path inspection without filesystem reads:
+Inspect `GeneratedFiles` without touching disk:
 
 ```python
 if files.exists("openapi.yaml"):
@@ -46,8 +42,7 @@ for path in files.paths():
     print(path)
 ```
 
-Text artifacts are read with `text()`. Binary artifacts, such as the PNG files
-from PlantUML, are read with `bytes()`:
+Use `files.text(path)` for text artifacts and `files.bytes(path)` for binary artifacts (such as PlantUML PNGs):
 
 ```python
 files = build(generator_name="plantuml", raw_schema="type User { name: String }")
@@ -56,15 +51,9 @@ png = files.bytes("plantuml.overview.png")
 
 ## Invoke a generator directly
 
-`build()` and `generate()` activate the selected generator's definitions
-automatically. On schema validation failure, they raise
-`qsdl.dsl.diagnostics.SchemaValidationError`; its `diagnostics` tuple contains
-the core and generator-specific errors. A failure to read, parse, or link the
-schema yields a single blocking diagnostic.
+`build()` and `generate()` activate the selected generator's `directive_specs` automatically. On schema validation errors, they raise `qsdl.dsl.diagnostics.SchemaValidationError`, whose `.diagnostics` tuple contains all collected core and generator-specific diagnostics (or a single blocking diagnostic if reading, parsing, or linking failed).
 
-If you call a generator instance's method yourself, pass its `directive_specs`
-to `parse_schema()`. Direct calls fail fast by default; pass `collect_errors=True`
-to get the same diagnostic collection as `build()`:
+When calling a generator instance directly, pass its `directive_specs` to `parse_schema()`. Direct calls fail fast by default; pass `collect_errors=True` to collect diagnostics like `build()`:
 
 ```python
 from qsdl.dsl.textx import parse_schema
@@ -77,17 +66,11 @@ schema = parse_schema(
 files = generator.generate(schema, generator.config_class())
 ```
 
-Without `directive_specs`, parsing binds only core directives. Generator
-annotations are still available by name as opaque nodes, but typed lookups don't
-find them. Definitions apply for that parse and its imports only. See
-[Directive definitions](../generators/plugins.md#directive-definitions) to opt in
-from a plugin.
+Without `directive_specs`, `parse_schema()` binds only core directives; generator annotations remain accessible by name as opaque nodes, but typed lookups return `None`. Definitions apply only to that parse and its imports. See [Directive definitions](../generators/plugins.md#directive-definitions) for custom plugin specs.
 
 ## Inspect a completed schema
 
-`parse_schema()` exposes directive-backed values through attached nodes. For
-example, an omitted method has a synthetic `GET` node, while the normalized
-path retains its source location:
+`parse_schema()` attaches directive nodes with origin metadata (`"source"` vs `"synthetic"`):
 
 ```python
 from qsdl.dsl.textx import get_children_of_operation, parse_schema
@@ -100,15 +83,9 @@ assert run.directive.method.value == "GET"
 assert run.directive.method.origin == "synthetic"
 ```
 
-See [Directive definitions](../generators/plugins.md#directive-definitions) for typed lookups.
-
 ### Choose a field view
 
-**Python API compatibility break:** `Base.fields` and `Object.fields` now
-contain only source declarations, including fields marked `@ignore`. Use
-`effective_fields` to inspect inherited fields and generated IDs before ignore
-filtering. Use `generation_fields` to render fields after filtering. Both views
-are ordered tuples and refer to the original declaration nodes for source fields.
+`Base.fields` and `Object.fields` contain **only** source-declared fields, including fields marked `@ignore`. Use `effective_fields` for resolved inherited fields plus generated Object IDs before `@ignore` filtering, and `generation_fields` for the filtered view that generators render. Both views are ordered tuples pointing to the original declaration nodes:
 
 ```python
 from qsdl.dsl.textx import get_children_of_object, parse_schema
@@ -129,12 +106,11 @@ assert [field.name for field in item.generation_fields] == ["id", "label", "coun
 assert item.effective_fields[1].parent is item.supertypes[0]
 ```
 
-If an override is marked `@ignore`, the generation view omits that field; it
-does not fall back to the inherited declaration.
+If an `@override` field is marked `@ignore`, `generation_fields` omits the field rather than falling back to the inherited declaration.
 
 ## Materialize output
 
-Use `DirectoryWriter` to write an in-memory result below a chosen root:
+Use `DirectoryWriter` to write an in-memory `GeneratedFiles` collection to disk:
 
 ```python
 from pathlib import Path
@@ -144,11 +120,9 @@ from qsdl.writer import DirectoryWriter
 report = DirectoryWriter(Path("srcgen")).write(files)
 ```
 
-`write()` returns a `WriteReport` with `written`/`skipped` results.
+`write()` returns a `WriteReport` with `written` and `skipped` tuples of `PurePosixPath`.
 
-`core.generate()` is the convenience and compatibility API for the same
-filesystem-oriented operation. Note its public signature requires the
-positional `output_path` and returns `None`:
+For one-step generation to disk, `qsdl.core.generate()` combines `build()` and `DirectoryWriter` (note that `output_path` is positional and `generate()` returns `None`):
 
 ```python
 from pathlib import Path
@@ -160,10 +134,8 @@ generate(Path("srcgen"), generator_name="openapi", raw_schema="type User { name:
 
 ## Output rules
 
-- Artifact paths are relative POSIX paths, independent of the host filesystem.
-- Duplicate artifact paths are errors when generators construct/return `GeneratedFiles` (`GeneratedFiles.add()`/`extend()`); generation does not silently overwrite
-  an artifact.
-- `DirectoryWriter` reads `ignore` from `<context>/.qsdl` and records `version` there after a successful write. The context defaults to the output directory; pass `context_path` to `DirectoryWriter` or `core.generate()` to use an enclosing directory. See [output configuration](../cli.md#output-configuration) for pattern syntax and migration steps.
-- Pass `prune_orphans=True` to `write()` or `core.generate()` to remove obsolete files from the output directory. The generator must supply a cleanup policy; Spring supplies one for [marked Java files](../generators/spring/README.md#regeneration-and-orphan-cleanup). Both options affect materialization only, not `build()`.
-- Each `build()` creates a fresh generator configuration instance, so separate
-  builds do not share configuration mutations.
+- Artifact paths are relative POSIX paths, independent of the host OS.
+- Adding duplicate artifact paths to `GeneratedFiles` (`add()` / `extend()`) raises an error rather than silently overwriting.
+- `DirectoryWriter` reads `ignore` from `<context>/.qsdl` and writes `version` there after a successful write. Pass `context_path` to `DirectoryWriter` or `core.generate()` when `.qsdl` lives in an enclosing directory; see [Output configuration](../cli.md#output-configuration).
+- Pass `prune_orphans=True` to `write()` or `core.generate()` to remove obsolete files matching the generator's `OrphanPolicy` (supported by [Spring](../generators/spring/README.md#regeneration-and-orphan-cleanup)).
+- Every `build()` call instantiates a fresh generator configuration so calls never share config mutations.

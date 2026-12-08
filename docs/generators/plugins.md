@@ -1,10 +1,10 @@
 # Custom Generator Plugins
 
-QSDL can load a generator from a Python file or package directory in addition to its builtin generators. A plugin is Python code executed in the QSDL process. Use only plugin paths you trust.
+QSDL can load a generator from a `.py` file or Python package directory in addition to its built-in generators. Loading a plugin executes Python code in the QSDL process; only reference paths you trust.
 
 ## Plugin contract
 
-A plugin exports exactly one value named `generator`. It must be an instance of `qsdl.generators.Generator`.
+A plugin must export one module-level object named `generator`, an instance of `qsdl.generators.Generator`:
 
 ```python
 from dataclasses import dataclass
@@ -40,39 +40,25 @@ class GreetingGenerator(Generator):
 generator = GreetingGenerator()
 ```
 
-The loader validates the contract when it loads the plugin:
+QSDL validates this contract when loading the plugin:
 
-- `generator` is a `Generator` instance.
+- `generator` is an instance of `Generator`.
 - `config_class` is a dataclass subclass of `BaseConfig`.
-- `generate` accepts exactly `schema`, `config`, and `output_path` parameters.
-- The `config` annotation is exactly `config_class`.
-- The return annotation is `GeneratedFiles`.
-- Optional `directive_specs` is a tuple of valid directive definitions.
+- `generate` accepts `schema`, `config`, and `output_path` in that order.
+- The `config` parameter annotation matches `config_class`, and the return annotation is `GeneratedFiles`.
+- Optional `directive_specs` is a tuple of valid `DirectiveSpec` objects.
 
-`output_path` is the requested destination for the current invocation. A generator normally returns artifacts rather than writing files directly. QSDL validates the returned collection and writes it using its normal output and ignore-file policy. A generator that needs to inspect existing destination files may use `output_path`; the i18n generator is an example.
+`output_path` is the destination directory for the current run (`None` during `qsdl.core.build()`). Generators normally return a `GeneratedFiles` object and let `DirectoryWriter` handle writes and `.qsdl` ignore rules. A generator that merges with existing destination files (like `i18n`) can read from `output_path` when present.
 
-Do not store a per-invocation config or schema on the generator instance. Builtin generator instances are shared registry entries, so request data belongs in `generate` arguments or local variables.
+Never store per-invocation `schema` or `config` state on the generator instance itself; keep request state inside `generate()` arguments or local variables.
 
-## Read model fields
+## Reading model fields
 
-Plugins that used `Base.fields` or `Object.fields` for rendering should switch
-to `generation_fields`. `.fields` now contains only source declarations,
-including `@ignore` fields; it no longer includes inherited fields or generated
-IDs. `generation_fields` includes resolved inherited fields and the generated
-Object ID, excluding `@ignore` fields. Use `effective_fields` when you need the
-same resolved fields before ignore filtering. See the
-[library example](../guides/library-generation.md#choose-a-field-view).
+Use `entity.generation_fields` when rendering `Base` and `Object` fields. `Base.fields` and `Object.fields` hold only source declarations (including `@ignore` fields), whereas `generation_fields` provides resolved inherited fields plus the synthetic Object `id`, with `@ignore` fields filtered out. Use `effective_fields` when you need resolved fields before `@ignore` filtering. See [Choose a field view](../guides/library-generation.md#choose-a-field-view).
 
 ## Directive definitions
 
-A generator can declare `directive_specs`, a tuple of `DirectiveSpec` objects.
-Each definition supplies an exact name, a non-empty tuple of supported QSDL owner
-classes, a decoder, and optionally a typed value validator. A definition name
-must follow the [directive naming rules](../core/rules.md#identifiers--naming-conventions) and
-must not duplicate another definition or any core directive name.
-
-For example, add this to the greeting plugin to accept `@plugin-label("text")`
-on scalar declarations:
+A generator can declare `directive_specs` as a tuple of `DirectiveSpec` objects. Each spec defines an exact name (following [directive naming rules](../core/rules.md#identifiers--naming-conventions)), a non-empty tuple of supported QSDL owner classes, a decoder, and an optional typed value validator. Spec names must not collide with each other or with core directive names.
 
 ```python
 from qsdl.dsl import DirectiveSpec, Scalar
@@ -82,48 +68,28 @@ LABEL = DirectiveSpec("plugin-label", (Scalar,), decode_string)
 GreetingGenerator.directive_specs = (LABEL,)
 ```
 
-In `generate`, read the typed node with `scalar.directives.get(LABEL)`.
-Read core values through `owner.directive`: flags return a `bool` (`field.directive.is_read_only`), other directives return a node or `None`. For example, an
-operation's `operation.directive.path.value` is its normalized route, and
-`operation.directive.method.origin` distinguishes an explicit method from a
-synthetic default. See [Inspect a completed schema](../guides/library-generation.md#inspect-a-completed-schema).
+Inside `generate()`, read custom nodes with `scalar.directives.get(LABEL)` and core directives through `owner.directive` (flags return `bool` such as `field.directive.is_read_only`; parameterized directives return a `Directive` node or `None`). For example, `operation.directive.path.value` holds the normalized route, and `operation.directive.method.origin` distinguishes `"source"` from `"synthetic"`. See [Inspect a completed schema](../guides/library-generation.md#inspect-a-completed-schema).
 
-Use the same definition object for declaration and lookup. The decoder receives a
-`RawDirective` with the name, parentheses presence, raw text, and location;
-raise `ValueError` for invalid payloads. The optional validator receives the
-decoded value and can reject it by raising `ValueError`. Use immutable values
-for compound payloads.
+The decoder receives a `RawDirective` containing the directive name, parentheses presence, raw text, and source location, and should raise `ValueError` for invalid payloads. Keep compound decoded values immutable.
 
-QSDL binds these definitions before generation, in the root schema and imports.
-A malformed payload or unsupported owner raises a semantic error at the
-directive. Other generators leave the name opaque unless they declare their own
-definition for it. If you invoke a generator directly, activate its definitions
-with [`parse_schema(..., directive_specs=...)`](../guides/library-generation.md#invoke-a-generator-directly).
+QSDL binds `directive_specs` across the root schema and all imports before running `generate()`. Malformed payloads or unsupported owner declarations fail with a semantic diagnostic at the directive. Other generators leave unknown names opaque unless they declare their own spec for them. When invoking a generator directly in Python, pass `directive_specs=generator.directive_specs` to [`parse_schema()`](../guides/library-generation.md#invoke-a-generator-directly).
 
 ## File and package plugins
 
-Pass either a `.py` file or a directory containing `__init__.py` as `GENERATOR`:
+Pass either a `.py` file or a package directory containing `__init__.py` as `GENERATOR`:
 
 ```bash
 qsdl generate ./greeting.py -i schema.qsdl -o generated
 qsdl generate ./greeting_plugin -i schema.qsdl -o generated
 ```
 
-A custom file or directory whose basename matches a builtin generator name is rejected. For example, `./spring.py` cannot shadow the `spring` builtin.
+A plugin whose basename matches a built-in generator name (such as `./spring.py`) is rejected.
 
-QSDL resolves the plugin entry to an absolute path, derives a valid module name from that path plus a SHA-256 digest, and caches the successfully loaded plugin for the process lifetime. Resolving the same path again uses the cached generator and does not re-execute its module. Different paths with the same filename remain distinct. Package plugins support relative imports.
-
-Restart QSDL after changing a plugin. A running process intentionally does not reload a cached plugin.
+QSDL resolves the entry path, loads it under a deterministic SHA-256 module name (supporting relative imports inside package plugins), and caches the loaded definition for the process lifetime. Restart the process after editing plugin code.
 
 ## Configuration
 
-`config_class` is the complete configuration schema for the plugin. QSDL constructs it on every generation request using this precedence:
-
-```text
-default dataclass values < -c/--config files in command order < -S/--set overrides
-```
-
-The same construction path is used by generation and validation:
+`config_class` defines the plugin's configuration schema and works with all `qsdl config` commands and `--set` overrides:
 
 ```bash
 qsdl config show ./greeting.py
@@ -132,9 +98,7 @@ qsdl config validate ./greeting.py -c greeting.json -S greeting=Hi
 qsdl generate ./greeting.py -i schema.qsdl -c greeting.json -S enabled=false
 ```
 
-Unknown keys fail. QSDL resolves postponed annotations with `typing.get_type_hints()` before coercing `--set` values. It supports strings, booleans, integers, floats, enums, `Annotated` types, unions (including optional values), literals, and JSON-encoded `list`, `set`, `frozenset`, `tuple`, and `dict` values. Use `null` or `none` for the `None` member of an optional union.
-
-Config-file values are decoded as JSON and are then validated by `dacite` when QSDL creates `config_class`. `--set` is for concise scalar values; container values must be JSON:
+Precedence is `dataclass defaults < -c files in order < -S overrides`. QSDL resolves postponed annotations with `typing.get_type_hints()` and coerces `--set` values for strings, booleans, integers, floats, enums, `Annotated`, unions (use `none` or `null` for `None`), `Literal`, and JSON-encoded containers (`list`, `set`, `frozenset`, `tuple`, `dict`):
 
 ```bash
 -S enabled=false
@@ -144,6 +108,6 @@ Config-file values are decoded as JSON and are then validated by `dacite` when Q
 
 ## Errors and debugging
 
-Resolution, config-key, coercion, JSON, and config-construction errors are reported as clean CLI errors with exit status 1. Exceptions raised while a generator runs are not flattened by the CLI; they retain their traceback for plugin debugging.
+Resolution, JSON, config-key, coercion, and `dacite` errors exit cleanly with status `1`. Unhandled exceptions raised inside `generate()` keep their full Python traceback to make plugin debugging straightforward.
 
-For the complete command syntax, see the [CLI reference](../cli.md). For the in-memory artifact API, see [Library generation](../guides/library-generation.md).
+See the [CLI Reference](../cli.md) for command options and [Library Generation](../guides/library-generation.md) for the `GeneratedFiles` API.

@@ -1,88 +1,70 @@
-# OpenAPI generator
+# OpenAPI Generator
 
-The OpenAPI generator produces an OpenAPI 3.1.0 specification (YAML format) from your QSDL schema, enabling interactive API documentation, client code generation, and API contract testing.
+The OpenAPI generator produces an OpenAPI 3.1.0 specification in `openapi.yaml`, ready for Swagger UI, client code generation, and contract testing.
 
 ## Output
 
-The generator creates a single `openapi.yaml` file containing:
+`openapi.yaml` contains:
 
-- **API metadata**: Title, version, description, and servers from your schema.
-- **Paths and operations**: Generated CRUD and custom operations with request/response schemas, parameters, and HTTP methods.
-- **Models**: Schemas for all types (enum, base, object) used in the API, including generated paginated list types.
-- **Security schemes**: Default API key authentication.
-- **Tags**: Namespace-based operation grouping for better organization.
-- **Pagination support**: Automatic wrapper models and cursor/limit parameters for paginated operations.
+- **Metadata & servers:** `title`, `version`, `description`, and `servers` from the schema header (defaults to `Untitled API`, `'0.1.0'`, and `['/api/v1']` when omitted).
+- **Security:** Default `ApiKeyAuth` header scheme (`Authorization`).
+- **Tags:** Distinct `@namespace` values in API declaration order.
+- **Paths & operations:** Auto-generated CRUD routes and custom `extend api` operations, with `default` error responses referencing `AppError`.
+- **Component schemas:** All referenced `enum`, `base`, and `type` models plus `<Type>List` wrappers for `@pagination` operations.
 
 ## Configuration
 
-| Name      | Type | Default | Description                                                                      | Required |
-| --------- | ---- | ------- | -------------------------------------------------------------------------------- | -------- |
-| `id_type` | enum | `LONG`  | Type representation for ID fields. Options: `LONG` (int64) or `STRING` (string). | No       |
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id_type` | `LONG` \| `STRING` | `LONG` | Schema type for generated `id` fields and path IDs (`integer` with `int64`, or `string`). |
 
-## Scalar-to-OpenAPI Type Mapping
+## Type mapping
 
-| QSDL Scalar | OpenAPI Type      | Format                                   |
-| ----------- | ----------------- | ---------------------------------------- |
-| `Int`       | integer           | int32                                    |
-| `Long`      | integer           | int64                                    |
-| `Float`     | number            | float                                    |
-| `Double`    | number            | double                                   |
-| `String`    | string            | —                                        |
-| `Boolean`   | boolean           | —                                        |
-| `ID`        | integer or string | int64 or — (depends on `id_type` config) |
-| `Date`      | string            | date                                     |
-| `Datetime`  | string            | date-time                                |
-| `Object`    | object            | —                                        |
+| QSDL Scalar | OpenAPI `type` | OpenAPI `format` | Default constraints |
+| --- | --- | --- | --- |
+| `Int` | `integer` | `int32` | `minimum: 0` |
+| `Long` | `integer` | `int64` | `minimum: 0` |
+| `Float` | `number` | `float` | `minimum: 0` |
+| `Double` | `number` | `double` | `minimum: 0` |
+| `String` | `string` | — | `maxLength: 255` |
+| `Boolean` | `boolean` | — | — |
+| `ID` (generated) | `integer` or `string` | `int64` or — | `minimum: 0` when `LONG` (`id_type`) |
+| `Date` | `string` | `date` | — |
+| `Datetime` | `string` | `date-time` | — |
+| `Object` | `object` | — | — |
+
+Field names in component schemas are rendered in `camelCase`. Override default string/numeric bounds with `@minSize` and `@maxSize`.
 
 ### Custom scalars with `@openapi(...)`
 
-On a `scalar` declaration, pass a single non-empty quoted string with the
-OpenAPI type first and optional `format: value` and `pattern: value` segments:
+On a `scalar` declaration, pass a non-empty quoted string with the OpenAPI type first, followed by optional `format: value` and `pattern: value` segments separated by `, ` (comma + space):
 
 ```qsdl
 scalar Token @openapi("string, format: uuid")
 scalar Label @openapi("string, pattern: ^[A-Z]{1,38}$")
 ```
 
-Separate segments with a comma and a space (`, `). A comma without a space,
-such as the one in `{1,38}`, stays in the pattern. Options must have non-empty
-values; unknown and duplicate keys are errors when OpenAPI is selected. The
-built-in type and format mappings still apply when not overridden.
+A comma without a trailing space (such as `{1,38}`) stays inside the pattern. Empty option values, unknown keys, and duplicate keys are rejected when `openapi` is selected. Built-in type/format mappings still apply when not overridden.
 
-## Default CRUD Operations
+## Default CRUD and status codes
 
-A `type` without an explicit API block gets standard CRUD endpoints. An explicit block keeps its custom operations; add `@generate(...)` to include selected CRUD operations.
+A `type` without an `extend api` block gets five CRUD operations (or a subset via `@generate(...)`):
 
-- **GET** `/types` — List all instances (supports pagination with `@pagination` directive).
-- **POST** `/types` — Create a new instance.
-- **GET** `/types/{id}` — Retrieve a specific instance.
-- **PATCH** `/types/{id}` — Update a specific instance.
-- **DELETE** `/types/{id}` — Delete a specific instance.
+| Operation | Method & Path | Default status | Notes |
+| --- | --- | --- | --- |
+| List | `GET /<types>` | `200` | Paginated (`@pagination`), adds `filter` query param if `@query`/`@queryList` fields exist |
+| Create | `POST /<types>` | `201` | Request body `<Type>`, returns `<Type>` |
+| Read | `GET /<types>/{id}` | `200` | Returns `<Type>` |
+| Update | `PATCH /<types>/{id}` | `200` | `application/merge-patch+json` request body `<Type>` |
+| Delete | `DELETE /<types>/{id}` | `204` | No response body |
 
-Example: A `type Project` generates:
+Composition and aggregation relationships generate nested routes with the same defaults (`201` create, `204` delete/add/remove, `200` get/list/update); see [Relationships](../../guides/relationships.md).
 
-- `GET /projects` (paginated)
-- `POST /projects`
-- `GET /projects/{id}`
-- `PATCH /projects/{id}`
-- `DELETE /projects/{id}`
+## Custom operations
 
-Generated create operations document `201 Created` with the created resource.
-Delete and relationship add/remove document `204 No Content`; get, list, and
-update retain `200 OK`. These defaults apply to root and nested operations.
+Custom operations in `extend api` default to `200` unless [`@status`](../../core/directives.md#operation-directives) sets another code. OpenAPI emits the code as a quoted response key alongside the declared body and `@headers`, and always retains `default: $ref: '#/components/responses/DefaultError'`. A typed return value keeps its schema even on `204` or `205`; use `Void` for bodyless responses.
 
-## Custom Operations
-
-Define custom operations using the `extend api { ... }` block within a type or at the global level. Operations are rendered as OpenAPI paths.
-
-Custom operations default to `200`. Set [`@status`](../../core/directives.md#operation-directives)
-to document another code. OpenAPI writes it as a quoted response key, keeps the
-declared body and headers under that key, and retains the separate `default`
-error response. A typed response keeps its schema even at `204` or `205`; use
-`Void` to declare no body. See the [custom operation matrix](../../../examples/04-apis/14-custom-operation-matrix/schema.qsdl)
-for a `202 Accepted` example.
-
-**Example schema:**
+See [`examples/04-apis/14-custom-operation-matrix/schema.qsdl`](../../../examples/04-apis/14-custom-operation-matrix/schema.qsdl) for a `@status(202)` example.
 
 ```qsdl
 type Buzzword {
@@ -90,49 +72,60 @@ type Buzzword {
 
   extend api {
     getBuzzwords(name: String): [Buzzword] @path("/buzzwords") @pagination
-    createBuzzword(body: Buzzword): Buzzword @path("/buzzwords") @method(POST)
-    getBuzzword: Buzzword @path("/buzzwords/{id}")
-    deleteBuzzword: Void @path("/buzzwords/{id}") @method(DELETE) @status(204)
+    createBuzzword(body: Buzzword): Buzzword @path("/buzzwords") @method(POST) @status(201)
+    getBuzzword(): Buzzword @path("/buzzwords/{id}")
+    deleteBuzzword(): Void @path("/buzzwords/{id}") @method(DELETE) @status(204)
   }
 }
 ```
 
-**Generated OpenAPI paths (excerpt):**
+Generated paths (excerpt):
 
 ```yaml
 paths:
-  /buzzwords:
+  '/buzzwords':
     get:
+      summary: getBuzzwords
       operationId: getBuzzwords
       parameters:
         - name: name
           in: query
+          required: false
           schema:
             type: string
-        - $ref: "#/components/parameters/cursor"
-        - $ref: "#/components/parameters/limit"
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/count'
       responses:
-        "200":
+        '200':
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BuzzwordList"
+                $ref: '#/components/schemas/BuzzwordList'
+        default:
+          $ref: '#/components/responses/DefaultError'
     post:
+      summary: createBuzzword
       operationId: createBuzzword
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Buzzword"
+              $ref: '#/components/schemas/Buzzword'
       responses:
-        "200":
+        '201':
+          description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Buzzword"
-  /buzzwords/{id}:
+                $ref: '#/components/schemas/Buzzword'
+        default:
+          $ref: '#/components/responses/DefaultError'
+  '/buzzwords/{id}':
     get:
+      summary: getBuzzword
       operationId: getBuzzword
       parameters:
         - name: id
@@ -142,70 +135,63 @@ paths:
             type: integer
             format: int64
       responses:
-        "200":
+        '200':
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Buzzword"
+                $ref: '#/components/schemas/Buzzword'
+        default:
+          $ref: '#/components/responses/DefaultError'
     delete:
+      summary: deleteBuzzword
       operationId: deleteBuzzword
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
       responses:
-        "204":
+        '204':
           description: No Content
         default:
-          $ref: "#/components/responses/DefaultError"
+          $ref: '#/components/responses/DefaultError'
 ```
 
-## Directives & Modifiers
+## Directives & modifiers
 
-QSDL directives influence OpenAPI output:
-
-| Directive         | Context   | Effect                                                                                        |
-| ----------------- | --------- | --------------------------------------------------------------------------------------------- |
-| `@query`          | Field     | Field becomes a query parameter in auto-generated list operations.                            |
-| `@readOnly`       | Field     | Field is excluded from request schemas (only in responses).                                   |
-| `@writeOnly`      | Field     | Field is excluded from response schemas (only in requests).                                   |
-| `@hidden`         | Field     | Field is completely excluded from OpenAPI output.                                             |
-| `@namespace(...)` | Enum, Base, Object, Api | Declarations and generated operations use the namespace for grouping in OpenAPI UI where applicable. |
-| `@pagination`     | Operation | Operation response is wrapped in a list model with `items`, `next_cursor`, and `total_count`. |
-| `@method(...)`    | Operation | Accepts unquoted `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`. Defaults to `GET`.                 |
-| `@path(...)`      | Operation | Specifies the endpoint path. Can include path parameters like `{id}`.                         |
-| `@status(...)`    | Operation | Sets the documented response code without changing the response body or headers.              |
+| Directive | Context | OpenAPI effect |
+| --- | --- | --- |
+| `@query`, `@queryList` | Field | Adds property to the `filter` query parameter on auto-generated list operations. |
+| `@readOnly` | Field | Emits `readOnly: true` on the property in `#/components/schemas`. |
+| `@writeOnly` | Field | Emits `writeOnly: true` on the property in `#/components/schemas`. |
+| `@hidden` | Field | Excludes the property from OpenAPI component schemas. |
+| `@minSize`, `@maxSize`, `@default` | Field | Emits `minLength`/`maxLength` (strings), `minimum`/`maximum` (numbers), and `default`. |
+| `@composition`, `@aggregation` | Field | Excluded from component properties; drives nested CRUD paths instead. |
+| `@namespace` | Enum, Base, Object, Api | Adds OpenAPI `tags` to operations and top-level tag list. |
+| `@pagination` | Operation | Adds `cursor`, `limit`, `count` query params and wraps response in `<Type>List`. |
+| `@path`, `@method`, `@status` | Operation | Sets path, HTTP verb, and response status key. |
+| `@consumes`, `@produces` | Operation | Overrides request/response media types. |
+| `@headers` | Operation | Emits response `headers` under the operation's status entry. |
 
 ## Pagination
 
-Mark a list operation with `@pagination` to generate a paginated response model. The generator automatically creates a wrapper type (e.g., `ProjectList`) with:
-
-- `items: [Project]!` — Array of results.
-- `next_cursor: String` — Cursor for fetching the next page.
-- `total_count: Long` — Total number of results available.
-
-**Example:**
-
-```qsdl
-type Project {
-  name: String!
-
-  extend api {
-    listProjects: [Project] @path("/projects") @pagination
-  }
-}
-```
-
-**Generated model:**
+Any operation marked `@pagination` injects a `<Type>List` component schema containing `items`, `next_cursor`, and `total_count`, and adds `cursor`, `limit`, and `count` query parameters:
 
 ```yaml
 components:
   schemas:
-    ProjectList:
-      type: object
+    BuzzwordList:
       required:
         - items
+      type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/Project"
+            $ref: '#/components/schemas/Buzzword'
         next_cursor:
           type: string
         total_count:
@@ -213,39 +199,13 @@ components:
           format: int64
 ```
 
-**Generated operation:**
+## Inheritance, bases, and enums
 
-```yaml
-paths:
-  /projects:
-    get:
-      operationId: listProjects
-      parameters:
-        - $ref: "#/components/parameters/cursor"
-        - $ref: "#/components/parameters/limit"
-        - $ref: "#/components/parameters/count"
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProjectList"
-```
-
-## Base Types & Composition
-
-Base types become OpenAPI schemas and are included in the components section. They may be referenced by nested
-fields and by custom operation request or response schemas. Types that extend a base inherit all
-base fields in their schema definition.
-
-Composition and aggregation relationships are represented as nested object references in the schema.
-
-**Example:**
+Base types become component schemas when referenced as nested fields or operation payloads. Types extending a `base` inherit all flattened base properties directly in their own schema:
 
 ```qsdl
 base Metadata {
   createdBy: String @readOnly
-  createdDate: Datetime @readOnly
 }
 
 type User extends Metadata {
@@ -254,60 +214,38 @@ type User extends Metadata {
 }
 ```
 
-**Generated schema:**
-
 ```yaml
 components:
   schemas:
     User:
-      type: object
       required:
+        - id
         - name
         - email
+      type: object
       properties:
-        name:
-          type: string
-        email:
-          type: string
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          minimum: 0
         createdBy:
           type: string
+          maxLength: 255
           readOnly: true
-        createdDate:
+        name:
           type: string
-          format: date-time
-          readOnly: true
+          maxLength: 255
+        email:
+          type: string
+          maxLength: 255
 ```
 
-## Enums
-
-Enum types are rendered as OpenAPI schemas with an `enum` constraint listing all values.
-
-**Example:**
-
-```qsdl
-enum Status {
-  OPEN
-  IN_PROGRESS
-  CLOSED
-}
-```
-
-**Generated schema:**
-
-```yaml
-components:
-  schemas:
-    Status:
-      type: string
-      enum:
-        - OPEN
-        - IN_PROGRESS
-        - CLOSED
-```
+Enums render as `type: string` with an `enum` list. Values that YAML could interpret as booleans (`YES`, `NO`, `TRUE`, `FALSE`, `ON`, `OFF`) are automatically single-quoted.
 
 ## Security
 
-By default, all operations require an API key header (`Authorization`). This is configured in the OpenAPI security schemes section:
+All generated specifications declare a global `ApiKeyAuth` header requirement:
 
 ```yaml
 security:

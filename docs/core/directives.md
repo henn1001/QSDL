@@ -1,155 +1,98 @@
-# Directives
+# Directives Reference
 
 Directives annotate scalars, enums, bases, objects, fields, APIs, and operations.
 
-> Scope note
->
-> This page does not attempt to fully document generator-specific behavior. Generator-specific directives/arguments
-> should be documented under `docs/generators/<name>/`.
+> Target-specific scalar directives (`@openapi`, `@spring`, `@postgres`) and Spring routing directives (`@spring-package`, `@spring-controller`) are documented under their respective pages in `docs/generators/`.
 
-On the same declaration, core and custom directives can appear in any order.
-Each exact name can appear only once: QSDL reports a duplicate at the second
-occurrence. An invalid payload for a recognized directive is reported at that
-directive.
+## Syntax and binding rules
 
-Use `@name` or `@name(payload)`. A closing parenthesis inside a single- or
-double-quoted string is part of the string; unquoted nested parentheses are not
-supported. Core flags such as `@readOnly` must be bare. `@force-generate` is an
-exception: it is interpreted by presence, regardless of its payload.
+Use `@name` for bare flags or `@name(payload)` for parameterized directives:
 
-For Python model access and target-specific binding, see
-[Directive definitions](../generators/plugins.md#directive-definitions).
+- Closing parentheses inside single- or double-quoted strings stay part of the string; unquoted nested parentheses are not supported.
+- Core flags (such as `@readOnly`, `@unique`, `@pagination`) reject parentheses. `@force-generate` is the single exception, interpreted purely by presence.
+- Core and custom directives may appear in any order on a declaration.
+- Each exact directive name may appear at most once per declaration (`LOG-203`).
+- Unknown directive names remain opaque unless the selected generator declares them on a different owner (`LOG-202`).
+
+For programmatic directive inspection and custom generator `DirectiveSpec` definitions, see [Custom Generator Plugins: Directive definitions](../generators/plugins.md#directive-definitions).
+
+---
 
 ## General directives
 
-Cross-cutting directives apply to enum, base, object, and API declarations for organization and control over generation behavior. Generator-specific scalar directives are listed below.
-
-| Directive            | Purpose                                                                            | Applies to              |
-| -------------------- | ---------------------------------------------------------------------------------- | ----------------------- |
-| `@namespace(String)` | Organize types and operations into logical groups (packages, API tags, etc.).      | Enum, Base, Object, Api |
-| `@force-generate`    | Force generation of an unused type (by default, unused Enum and Base are removed). | Enum, Base              |
-| `@openapi(...)`      | Map custom scalar to OpenAPI type (generator-specific).                            | Scalar                  |
-| `@spring(...)`       | Map custom scalar to Spring type (generator-specific).                             | Scalar                  |
-| `@postgres(...)`     | Map custom scalar to PostgreSQL type (generator-specific).                         | Scalar                  |
-
-### Examples
-
-**Type organization with `@namespace`:**
-
-```qsdl
-enum Status @namespace("Domain") {
-    OPEN
-    CLOSED
-}
-
-base AuditFields @namespace("Common") {
-    created_at: Datetime @readOnly
-}
-
-type Project @namespace("Projects") {
-    name: String!
-}
-
-extend api @namespace("Admin") {
-    archiveAll(): Void @path("admin/archive-all") @method(POST)
-}
-```
-
-**Custom scalar mapping:**
+| Directive | Payload | Purpose | Applies to |
+| --- | --- | --- | --- |
+| `@namespace` | `("Identifier")` | Group declarations into packages, API tags, or PlantUML namespaces. | `enum`, `base`, `type`, `extend api` |
+| `@force-generate` | (flag) | Keep an unreferenced `enum` or `base` in the processed schema. | `enum`, `base` |
+| `@openapi` | `("...")` | Map a custom `scalar` to an OpenAPI type/format/pattern. | `scalar` |
+| `@spring` | `("...")` | Map a custom `scalar` to Java DTO/entity types and regex pattern. | `scalar` |
+| `@postgres` | `("...")` | Map a custom `scalar` to a PostgreSQL column type. | `scalar` |
 
 ```qsdl
 scalar UUID @openapi("string, format: uuid") @spring("UUID") @postgres("UUID")
 
-enum FutureStatus @force-generate {
+enum FutureStatus @namespace("Domain") @force-generate {
     PLANNED
     ACTIVE
-    ARCHIVED
 }
 ```
-
-See [OpenAPI](../generators/openapi/README.md), [Spring](../generators/spring/README.md), and [PostgreSQL](../generators/postgres/README.md) for mapping syntax.
 
 ---
 
 ## Field directives
 
-Field directives control how fields appear in APIs, databases, and responses.
+### Query and I/O visibility
 
-### Query and I/O modifiers
-
-| Directive    | Purpose                                                      |
-| ------------ | ------------------------------------------------------------ |
-| `@query`     | Create a query parameter for the get-all operation.          |
-| `@queryList` | Similar to `@query`, but for list-type fields (filtering).   |
-| `@readOnly`  | Field is returned in responses but cannot be set in requests |
-| `@writeOnly` | Field is accepted in requests but not returned in responses  |
-
-**Example:**
-
-```qsdl
-type Project {
-    name: String! @query          // Can filter projects by name
-    created_at: Datetime @readOnly // Returned in responses, cannot be set
-    password: String! @writeOnly   // Accepted on create/update, never returned
-}
-```
-
-### Relationship directives
-
-| Directive      | Purpose                                                        |
-| -------------- | -------------------------------------------------------------- |
-| `@composition` | Parent-child relationship (required array field only).         |
-| `@aggregation` | Independent reference relationship (required array field only) |
-
-Use `@composition` when deleting a parent should delete its children. Use `@aggregation` for independent many-to-many or reference relationships.
-
-**Example:**
+| Directive | Payload | Purpose |
+| --- | --- | --- |
+| `@query` | (flag) | Expose a scalar or enum field as a filter parameter on auto-generated list endpoints. |
+| `@queryList` | (flag) | Same as `@query`, accepting a list of filter values. |
+| `@readOnly` | (flag) | Returned in responses; omitted or ignored in write requests. Cannot combine with `@writeOnly`. |
+| `@writeOnly` | (flag) | Accepted in write requests; omitted from responses. Cannot combine with `@readOnly`. |
 
 ```qsdl
 type User {
-    // Children of this user; delete user → delete projects
-    owned_projects: [Project]! @composition
-
-    // Independent references; delete user → keep teams
-    team_memberships: [Team]! @aggregation
+    email: String! @query
+    status: Status @queryList
+    created_at: Datetime @readOnly
+    password: String! @writeOnly
 }
-
-type Project { name: String }
-type Team { name: String }
 ```
 
-### Constraint and semantic modifiers
+### Relationships
 
-| Directive           | Purpose                                                      |
-| ------------------- | ------------------------------------------------------------ |
-| `@unique`           | Field values must be unique across all records.              |
-| `@default("value")` | Provide a default value (used in schema/documentation).      |
-| `@minSize(int)`     | Set minimum length (strings) or value (numbers).             |
-| `@maxSize(int)`     | Set maximum length (strings) or value (numbers).             |
-| `@opaque`           | Treat field as opaque data (not inspected/decomposed).       |
-| `@hidden`           | Exclude field from API data layer.                           |
-| `@transient`        | Exclude field from database layer (requests/responses only). |
-| `@ignore`           | Exclude field from generation (useful for documentation).    |
-| `@override`         | **Required** when redefining an inherited field from a base. |
+| Directive | Payload | Purpose |
+| --- | --- | --- |
+| `@composition` | (flag) | Parent-child ownership on a `[Object]!` field. Deleting parent cascades to children; generates nested CRUD routes. |
+| `@aggregation` | (flag) | Independent many-to-many link on a `[Object]!` field. Generates nested list, `/add`, and `/remove` routes. |
 
-**Example:**
+Both directives apply only to required array fields (`[Object]!`) declared on `type` (not `base`), cannot reference the declaring type, and cannot repeat the same `(target, kind)` pair on one object (`SEM-701`–`SEM-707`). See [Relationships](../guides/relationships.md).
+
+### Constraints, storage, and inheritance
+
+| Directive | Payload | Purpose |
+| --- | --- | --- |
+| `@unique` | (flag) | Mark field values as unique (adds SQL `UNIQUE` and JPA `@Column(unique = true)`). |
+| `@default` | `("value")` | Default value in generated DTOs and OpenAPI schemas. |
+| `@minSize` | `(int)` | Minimum string length or numeric minimum. |
+| `@maxSize` | `(int)` | Maximum string length or numeric maximum. |
+| `@opaque` | (flag) | Persist a single `base` field as JSONB instead of flattening its columns (`SEM-611`). |
+| `@hidden` | (flag) | Exclude field from the API/DTO layer while keeping it in persistence. |
+| `@transient` | (flag) | Exclude field from the database layer while keeping it in API/DTOs. |
+| `@ignore` | (flag) | Exclude field from `generation_fields` across all generators. |
+| `@override` | (flag) | Required when redefining a field inherited from a `base` (`LOG-102`). |
 
 ```qsdl
-type User {
-    email: String! @unique                          // Must be unique
-    birth_date: Date                                // Optional
-    status: String @default("active")               // Default value
-    internal_id: String @hidden                     // Not exposed in API
-    temp_data: String @transient                    // Not persisted
-    notes: String @maxSize(500)                     // Length constraint
-}
-
 base AuditFields {
     created_at: Datetime @readOnly
 }
 
 type Project extends AuditFields {
-    created_at: Datetime! @readOnly @override       // Redefine with stricter type
+    created_at: Datetime! @readOnly @override
+    slug: String! @unique @minSize(3) @maxSize(64)
+    status: String @default("draft")
+    internal_code: String @hidden
+    preview_token: String @transient
 }
 ```
 
@@ -157,28 +100,21 @@ type Project extends AuditFields {
 
 ## Api directives
 
-Api blocks support `@namespace` (see [General directives](#general-directives)).
+`extend api` accepts `@namespace` (above), Spring routing directives (`@spring-package`, `@spring-controller`), and `@generate`:
 
-An API block may be empty. An empty top-level `extend api {}` is a valid no-op and produces no endpoints. An empty
-object-level `extend api {}` explicitly suppresses automatic CRUD generation for that object. A non-empty object API
-retains its custom operations; use `@generate(...)` when selected automatic CRUD operations should also be generated.
+### `@generate("OP", ...)`
 
-### `@generate(String, ...)`
+Controls which implicit CRUD operations are generated for an `extend api` block inside a `type`:
 
-**Applies to:** `Api`
-
-Control which implicit CRUD operations to generate for an object's custom API block.
-
-**Valid quoted values:** `GET_ALL`, `CREATE`, `GET`, `UPDATE`, `DELETE`, `ADD`, `REMOVE`. An empty `@generate()` requests none.
-
-**Example:**
+- **Valid quoted tokens:** `GET_ALL`, `CREATE`, `GET`, `UPDATE`, `DELETE`, `ADD`, `REMOVE`.
+- An empty `@generate()` requests no implicit CRUD operations.
+- An empty `extend api {}` without `@generate` also suppresses automatic CRUD; an empty top-level `extend api {}` is a valid no-op.
 
 ```qsdl
 type Project {
     name: String!
 
     extend api @generate("GET_ALL", "GET", "UPDATE") {
-        // Implicit DELETE is skipped due to @generate
         archive(): Project @path("projects/{id}/archive") @method(PATCH)
     }
 }
@@ -188,55 +124,30 @@ type Project {
 
 ## Operation directives
 
-Operation directives specify how endpoints are exposed and behave.
+| Directive | Payload | Required | Purpose |
+| --- | --- | --- | --- |
+| `@path` | `("uri")` | **Yes** | Endpoint route template; use `{name}` for path parameters. Normalized to lowercase with a leading `/`. |
+| `@method` | `(VERB)` | No | Unquoted `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`; defaults to `GET`. |
+| `@status` | `(int)` | No | Unquoted HTTP status code `100`–`599`; custom operations default to `200`. |
+| `@pagination` | (flag) | No | Wrap a `type` or `base` list response in a cursor-paginated envelope (`SEM-805`). |
+| `@consumes` | `("media")` | No | Override request media type (defaults to `application/json`, or `application/merge-patch+json` on generated `PATCH`). |
+| `@produces` | `("media")` | No | Override response media type (defaults to `application/json` when a non-`Void` return type is present). |
+| `@headers` | `(Name: Type, ...)` | No | Declare additional response headers (`Scalar`, `Enum`, `Base`, `Object`, or `[Type]`). |
 
-### Required directive
-
-| Directive       | Purpose                                                            |
-| --------------- | ------------------------------------------------------------------ |
-| `@path(String)` | **Required.** Sets the API path; use `{name}` for path parameters. |
-
-### Optional directives
-
-| Directive                   | Purpose                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| `@method(HTTP_METHOD)`      | Unquoted `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`; default `GET`. |
-| `@status(integer)`          | Declare a response code from `100` through `599`; custom operations default to `200`. |
-| `@pagination`               | Convert response into a pageable object.                        |
-| `@consumes(String)`         | Override the media type consumed (e.g., `multipart/form-data`). |
-| `@produces(String)`         | Override the media type produced.                               |
-| `@headers(name: Type, ...)` | Define additional response headers the operation returns.       |
-
-`@status` takes an unquoted integer. It does not change the response type; use `Void` to declare a bodyless response. See [operation rules](./rules.md#api--operation-rules) for generated defaults.
-
-**Example:**
+`@status` documents the status code without changing the return type—use `Void` as the return type for bodyless responses. Generated operations default to `201` for `CREATE`, `204` for `DELETE`/`ADD`/`REMOVE`, and `200` for `GET_ALL`/`GET`/`UPDATE`.
 
 ```qsdl
-type Item {
-    name: String
-    extend api {}
-}
-
 extend api {
-    "Retrieve an item by ID."
-    getItem(): Item @path("items/{id}") @method(GET)
+    "Create an item."
+    createItem(body: Item!): Item @path("items") @method(POST) @status(201)
 
-    "Create a new item."
-    createItem(body: Item): Item @path("items") @method(POST) @status(201)
-
-    "Search items by name with pagination."
-    searchItems(name: String?): [Item] @path("items/search") @method(GET) @pagination
-
-    "Get items with custom headers."
-    getItemsWithHeaders(): [Item] @path("items")
-        @headers(X-Total-Count: Int, X-Page-Number: Int)
+    "Search items with cursor pagination and custom headers."
+    searchItems(name: String?): [Item]
+        @path("items/search") @method(GET) @pagination
+        @headers(X-Total-Count: Int, X-Cursor-Id: String)
 }
 ```
 
----
+## Argument modifiers
 
-## Argument directives
-
-Arguments use **modifiers** (not full directives) to control how they are passed to operations.
-
-See [Language: Argument](./language.md#argument) for details on `!`, `[...]`, `?`, and `^` modifiers.
+Arguments use inline modifiers (`!`, `[...]`, `?`, `^`) rather than `@` directives; see [Language Tour: Argument](./language.md#argument).

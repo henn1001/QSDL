@@ -1,9 +1,5 @@
-# Void (no-op) generator
+# Void (No-Op) Generator
 
-The `void` generator emits no artifacts. `qsdl generate void` still writes [`.qsdl` metadata](../../cli.md#output-configuration). To validate without writing files, use `qsdl validate -i schema.qsdl`.
+The `void` generator emits no artifacts. Note that `qsdl generate void` still creates or updates [`.qsdl` metadata](../../cli.md#output-configuration) in the output directory; to check a schema without writing anything to disk, run `qsdl validate -i schema.qsdl`.
 
-Use it when you want to:
-
-- parse `.qsdl` schemas,
-- run processors/validation,
-- and exercise the core pipeline without generating artifacts.
+`void` has no configuration options. Use it when you want to exercise the full `qsdl generate` pipeline (including `DirectoryWriter` and `.qsdl` version updates) without generating target files.

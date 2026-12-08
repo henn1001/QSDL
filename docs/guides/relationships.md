@@ -1,71 +1,91 @@
-## 🔗 Relation Types in QSDL
+# Relationships in QSDL
 
-QSDL supports different types of object relations to express ownership, cardinality, and API exposure. Relations can appear between `type` (domain objects) and `base` (reusable/nested structures).
+QSDL supports both direct object references and explicit `@composition` / `@aggregation` relationships between `type` declarations. How you declare a field determines its API routes, DTO shape, JPA annotations, and SQL foreign keys.
 
-List relations to `type` (domain objects) are implemented using **join tables** in the database. Lists of `base` value objects are instead stored as a single JSONB column — never a join table.
+## Quick comparison
 
----
+| Declaration | Target kind | OpenAPI & DTOs | Nested CRUD routes | PostgreSQL | Spring / Hibernate |
+| --- | --- | --- | --- | --- | --- |
+| `address: Address` | `base` | Nested `Address` property | None | Flattened columns (or `JSONB` with `@opaque`) | Flattened columns (or `@JdbcTypeCode(SqlTypes.JSON)`) |
+| `tags: [Tag]` | `base` | Array of `Tag` | None | `JSONB` column | `@JdbcTypeCode(SqlTypes.JSON)` `List<Tag>` |
+| `category: Category` | `type` | Nested `Category` property | None | `category_category_id BIGINT` FK on parent | `@OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)` |
+| `notes: [Note]` | `type` | Array of `Note` | None | `notes_<parent>_id BIGINT` FK on child (`Note`) | `@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)` |
+| `tasks: [Task]! @composition` | `type` | Excluded from parent DTOs | `/<parents>/{parent_id}/tasks` CRUD | `tasks_<parent>_id BIGINT` FK on child (`Task`) | `@OneToMany(mappedBy, cascade = ALL)` / `@ManyToOne` on child |
+| `tags: [Tag]! @aggregation` | `type` | Excluded from parent DTOs | `/<parents>/{parent_id}/tags` list, `/add`, `/remove` | Join table `<parent>_to_<tag>` | `@ManyToMany` + `@JoinTable` + `@PreRemove` unlink hook |
 
-### 🧱 Default Relation Behavior
+## Direct references (no directive)
 
-| Relation        | Target Kind | Cardinality | Default Ownership     | Database Mapping           |
-| --------------- | ----------- | ----------- | --------------------- | -------------------------- |
-| `role: Role`    | base        | 1:1         | Composition (default) | `@ManyToOne`               |
-| `roles: [Role]` | base        | 1:N         | Composition (default) | JSONB column (arrays of bases are never join tables) |
-| `admin: User`   | type        | 1:1         | Composition (default) | `@ManyToOne`               |
-| `users: [User]` | type        | 1:N         | Composition (default) | `@ManyToMany + join table` |
+A field referencing another `type` without `@composition` or `@aggregation` stays part of the parent's request and response DTOs and does not generate nested parent routes:
 
-> **Note:**
-> If neither `@composition` nor `@aggregation` is specified, **composition is the default**.
-> This means the parent entity (e.g., `Project`) fully owns the related objects.
-> When the parent is deleted, all owned children are also deleted (cascading delete).
+```qsdl
+type Category {
+    name: String!
+}
 
----
+type Pet {
+    name: String!
+    category: Category
+}
+```
 
-### 🎯 Ownership Modifiers
+In Spring and PostgreSQL, `category: Category` creates a `category_category_id BIGINT` foreign key on `t_pet` and maps it with `@OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)`.
 
-Use `@composition` or `@aggregation` to define **ownership semantics**, which impact **API behavior**, not the underlying DB model.
+## `@composition` (parent-child ownership)
 
-#### `@composition` (explicit or default)
+Use `@composition` when children belong exclusively to a parent lifecycle and should be managed through nested parent routes:
 
-- Strong ownership (like a "part-of" relationship)
-- Parent **creates, updates, and deletes** children
-- API: fully embedded or nested under parent routes
-- DB: `@OneToMany(cascade = ALL, orphanRemoval = true)`
+```qsdl
+type Order {
+    reference: String!
+    items: [OrderItem]! @composition
+}
 
-#### `@aggregation`
+type OrderItem {
+    quantity: Int!
+}
+```
 
-- Weak ownership (referenced, not owned)
-- Parent can list or link items, but does **not control lifecycle**
-- API: references or partial includes
-- DB: `@ManyToMany` or `@OneToMany`, no cascading
+What QSDL generates:
 
----
+- **API routes:** `OrderItem` operations nest under `/orders/{order_id}/orderitems` (and `/orders/{order_id}/orderitems/{id}` for `GET`, `PATCH`, `DELETE`), instead of top-level `/orderitems`. `items` is omitted from `Order` schemas and DTOs.
+- **PostgreSQL:** `t_order_item` gets an `items_order_id BIGINT` column and an `ALTER TABLE IF EXISTS t_order_item ADD CONSTRAINT ... FOREIGN KEY (items_order_id) REFERENCES t_order(id);`.
+- **Spring / Hibernate:** `OrderEntity` holds `Set<OrderItemEntity> orderItems` with `@OneToMany(mappedBy = "order", fetch = FetchType.LAZY, cascade = CascadeType.ALL)` plus `addToOrderItems`/`removeFromOrderItems` helpers. `OrderItemEntity` holds `@ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "items_order_id")`.
 
-### 📘 Example
+Deleting an `Order` cascades to its `OrderItem` rows. If two different parents compose the same child `type`, QSDL disambiguates the generated operation names with `For<Parent>` (for example `getOrderItemsForOrder`).
+
+## `@aggregation` (shared many-to-many links)
+
+Use `@aggregation` when both sides have independent lifecycles and should be linked/unlinked without cascading deletes:
 
 ```qsdl
 type Project {
     name: String!
+    tags: [Tag]! @aggregation
+}
 
-    role: Role                // single embedded/nested value (composition by default)
-    roles: [Role]             // list of value objects (composition by default)
-
-    admin: User               // referenced domain object (composition by default)
-    users: [User]             // referenced list (composition by default)
-
-    tickets: [Ticket]! @composition    // fully owned, part of the project
-    milestones: [Milestone]! @aggregation // loosely linked, managed elsewhere
+type Tag {
+    label: String!
 }
 ```
 
-In this example, unless `@aggregation` is specified, all relations are **composition** by default:  
-Deleting a `Project` will also delete its `Role`, `User`, `roles`, `users`, and `tickets`.
+What QSDL generates:
 
-## Recommended reads
+- **API routes:** `Tag` keeps its own top-level `/tags` CRUD routes, and additionally receives parent-scoped association endpoints:
+  - `GET /projects/{project_id}/tags` (list linked tags)
+  - `POST /projects/{project_id}/tags/{id}/add` (`204 No Content`)
+  - `POST /projects/{project_id}/tags/{id}/remove` (`204 No Content`)
+- **PostgreSQL:** Emits a join table `t_project_to_t_tag` with `(project_id, tag_id)` composite primary key and foreign keys to both tables.
+- **Spring / Hibernate:** `ProjectEntity` has `@ManyToMany(mappedBy = "projects", fetch = FetchType.LAZY)` plus a `@PreRemove` hook that unlinks tags before deleting a project. `TagEntity` owns the `@JoinTable(name = "t_project_to_t_tag", ...)`.
 
-- https://vladmihalcea.com/database-table-relationships/
-- https://vladmihalcea.com/the-best-way-to-map-a-onetomany-association-with-jpa-and-hibernate/
-- https://vladmihalcea.com/the-best-way-to-use-the-manytomany-annotation-with-jpa-and-hibernate/
-- https://vladmihalcea.com/postgresql-array-java-list/
-- https://vladmihalcea.com/set-bidirectional-onetomany/
+Deleting a `Project` removes rows from the join table without deleting the `Tag` records.
+
+## Relationship rules
+
+Validation enforces the following rules for `@composition` and `@aggregation` (`SEM-701`–`SEM-707`):
+
+1. **Required array on `type`:** Both directives require a `[Object]!` field declared directly on a `type` (not on a `base`).
+2. **Mutually exclusive:** A field cannot carry both `@composition` and `@aggregation`.
+3. **No self-references:** A `type` (or `base`) cannot declare a field typed as itself (`SEM-705`).
+4. **No duplicate `(target, kind)` pairs:** One `type` cannot declare two `@composition` fields (or two `@aggregation` fields) pointing to the same target `type`.
+
+See [`examples/03-relations/`](../../examples/03-relations/) and [`examples/00-pet-store/`](../../examples/00-pet-store/) for complete schemas and generated output.

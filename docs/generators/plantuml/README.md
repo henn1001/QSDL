@@ -1,13 +1,19 @@
-# PlantUML generator
+# PlantUML Generator
 
-The PlantUML generator produces a markdown file with embedded PlantUML diagrams that visualize your schema structure. It generates three diagrams: one for enums, one for base types, and one for domain objects with their relationships and operations.
+The PlantUML generator produces a Markdown document with three embedded PlantUML diagrams plus rendered PNG images for enums, base types, and domain objects.
 
 ## Output
 
-The generator creates a `plantuml.md` file containing PlantUML class diagrams and automatically converts them to PNG images (`plantuml.enums.png`, `plantuml.bases.png`, `plantuml.overview.png`) for easy viewing.
+- `plantuml.md` — Markdown containing the three `@startuml ... @enduml` blocks
+- `plantuml.enums.png` — All `enum` declarations and their values
+- `plantuml.bases.png` — All `base` types with their fields and `extends` inheritance
+- `plantuml.overview.png` — Domain `type` objects grouped by `@namespace`, showing fields (with inherited fields preceding the synthetic `id`), operations with HTTP methods, `--o` aggregations, and `--*` compositions
 
-## Diagrams
+## Configuration
 
-- **Enums**: All enumeration types defined in the schema.
-- **Bases**: All base types and their inheritance relationships.
-- **Overview**: Domain objects with their fields, operations, and composition/aggregation relationships (shown as `--*` and `--o` connectors).
+`plantuml` has no configuration options.
+
+## Requirements & caveats
+
+- **Network access for PNG rendering:** `plantuml` renders the three PNG images by calling the public PlantUML server (`http://www.plantuml.com/plantuml/img/`). Running `qsdl generate plantuml` offline or in an air-gapped environment fails during PNG conversion.
+- Fields marked `@ignore` are omitted from all diagrams.
